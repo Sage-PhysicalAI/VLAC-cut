@@ -1,7 +1,3 @@
----
-license: other
----
-
 # VLAC-Cut
 
 **Video-based task progress estimation for robot manipulation.**
@@ -197,4 +193,4 @@ See [docs/evaluate_on_vpb.md](docs/evaluate_on_vpb.md) for accepted prediction f
 
 ## License
 
-See `LICENSE` and `NOTICE`. Model weights, benchmark videos, and third-party source data may have additional terms in their corresponding Hugging Face repositories.
+The GitHub code is released under the MIT License. Model weights, benchmark videos, and third-party source data may have additional terms in their corresponding Hugging Face repositories.

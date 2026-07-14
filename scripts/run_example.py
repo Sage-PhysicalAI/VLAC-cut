@@ -386,6 +386,13 @@ def main() -> int:
         print(f"input_frame_count={len(sampled_indices)}")
         print(f"pred_keypoint_count={len(pred_point_progress)}")
         print()
+    if abs(float(args.sample_hz) - MODEL_ASSUMED_SAMPLE_HZ) > 1e-9:
+        print(
+            "Warning: --sample-hz is not 2.0. The raw response printed below uses the model's "
+            "2Hz time axis; scaled video-time points are saved in pred_curve_point_times_sec "
+            "when --output-jsonl is provided."
+        )
+        print()
     print(response)
     return 0
 

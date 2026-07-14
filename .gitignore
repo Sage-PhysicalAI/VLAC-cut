@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+venv/
+outputs/
+manifests/
+predictions/
+reports/
+_extracted_frames/
+*.log

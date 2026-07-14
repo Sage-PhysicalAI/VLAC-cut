@@ -1,0 +1,13 @@
+torch
+transformers>=4.57
+accelerate
+safetensors
+ms-swift
+decord
+numpy
+Pillow
+opencv-python
+tqdm
+imageio
+av
+huggingface_hub

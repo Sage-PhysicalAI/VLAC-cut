@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+title: VLAC-Cut
+message: "Please replace this placeholder with the final citation before public release."
+authors:
+  - family-names: TODO
+    given-names: TODO
+date-released: 2026-07-14
+url: "https://github.com/InternRobotics/VLAC-Cut"

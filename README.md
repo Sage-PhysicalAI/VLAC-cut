@@ -58,6 +58,8 @@ The default model id is `InternRobotics/VLAC-Cut`. You can also pass a local che
 
 ## Run VLAC-Cut on Examples
 
+![VLAC-Cut example predictions](examples/reference_outputs/vlac_cut_examples.gif)
+
 `example_01`
 
 ```bash

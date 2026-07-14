@@ -1,30 +1,44 @@
 # VLAC-Cut
 
-**Video-based task progress estimation for robot manipulation.**
+<p align="center">
+  <strong>Video-based Task Progress Estimation for Robot Manipulation</strong>
+</p>
+
+<div align="center">
 
 [Paper](https://arxiv.org/abs/2607.09776) · [Code](https://github.com/InternRobotics/VLAC-cut) · [Model](https://huggingface.co/InternRobotics/VLAC-Cut) · [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
 
-VLAC-Cut predicts how a robot task progresses over time from a natural-language instruction and an execution video. Instead of assuming that progress always increases with time, the model captures non-monotonic execution patterns including advancement, stagnation, regression, and recovery.
+</div>
 
-This GitHub repository is the code and documentation entry point. Model weights are hosted at `InternRobotics/VLAC-Cut`, and the full Video Progress Benchmark data are hosted at `InternRobotics/VLAC-Cut-Benchmark`.
+## Overview
+
+**VLAC-Cut** is a video-language model for estimating the temporal progress of robot manipulation tasks. Given a natural-language task instruction, an optional task plan, and an execution video, the model produces timestamped progress estimates throughout the execution.
+
+Unlike methods that assume task progress increases monotonically over time, VLAC-Cut models non-monotonic execution dynamics, including advancement, stagnation, regression, and recovery. This formulation supports process-level analysis of partial completion, temporary failure, and subsequent recovery.
+
+This repository provides the official inference and evaluation code for VLAC-Cut. The model weights and Video Progress Benchmark data are hosted separately:
+
+* Model weights: [`InternRobotics/VLAC-Cut`](https://huggingface.co/InternRobotics/VLAC-Cut)
+* Benchmark data: [`InternRobotics/VLAC-Cut-Benchmark`](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
 
 ## Highlights
 
-- **Video-level progress understanding:** reasons over robot videos rather than isolated images or image pairs, and cuts the video into good segments and bad segments.
-- **Non-monotonic process modeling:** recognizes advancement, stagnation, regression, and recovery.
-- **General understanding capability:** enables zero-shot generalization across tasks, scenes, and viewpoints.
-- **Coarse/Fine-grained flexible:** adjusts the frequency of video understanding, achieving progress analysis from coarse-grained to fine-grained.
+* **Video-level temporal reasoning:** Analyzes robot execution videos rather than isolated images or image pairs and identifies temporal segments associated with task advancement or degradation.
+* **Non-monotonic progress estimation:** Captures advancement, stagnation, regression, and recovery without imposing a monotonically increasing progress assumption.
+* **Zero-shot generalization:** Generalizes across manipulation tasks, scenes, object configurations, and camera viewpoints.
+* **Flexible temporal resolution:** Supports configurable video sampling frequencies for both coarse- and fine-grained progress estimation.
 
-## Model at a Glance
+## Model Overview
 
 | Property | Description |
 |---|---|
 | Base model | `Qwen/Qwen3-VL-30B-A3B-Instruct` |
 | Input | Task instruction, optional task plan, and sampled video frames |
-| Output | Timestamped task progress |
-| Flexible video sampling rate | `2 Hz`-`20 Hz` (default: `2.0`) |
+| Output | Timestamped task-progress estimates |
+| Sampling rate | `2 Hz`-`20 Hz` |
+| Default sampling rate | `2.0 Hz` |
 
-## Repository Contents
+## Repository Structure
 
 ```text
 examples/
@@ -44,9 +58,9 @@ docs/
   evaluate_on_vpb.md
 ```
 
-This repository does not store model weights or the full VPB video archives.
-
 ## Installation
+
+Clone the repository and install the required dependencies:
 
 ```bash
 git clone https://github.com/InternRobotics/VLAC-cut
@@ -54,13 +68,15 @@ cd VLAC-cut
 pip install -r requirements.txt
 ```
 
-The default model id is `InternRobotics/VLAC-Cut`. You can also pass a local checkpoint directory with `--model-path`.
+The default model identifier is `InternRobotics/VLAC-Cut`. A local checkpoint directory can also be specified using `--model-path`.
 
-## Run VLAC-Cut on Examples
+## Quick Start
+
+The repository includes three example robot manipulation episodes.
 
 ![VLAC-Cut example predictions](examples/reference_outputs/vlac_cut_examples.gif)
 
-`example_01`
+### Example 1
 
 ```bash
 python scripts/run_example.py \
@@ -71,7 +87,7 @@ python scripts/run_example.py \
   --output-jsonl outputs/example_01.jsonl
 ```
 
-`example_02`
+### Example 2
 
 ```bash
 python scripts/run_example.py \
@@ -82,7 +98,7 @@ python scripts/run_example.py \
   --output-jsonl outputs/example_02.jsonl
 ```
 
-`example_03`
+### Example 3
 
 ```bash
 python scripts/run_example.py \
@@ -93,17 +109,19 @@ python scripts/run_example.py \
   --output-jsonl outputs/example_03.jsonl
 ```
 
-Main arguments:
+### Arguments
 
-- `--model-path`: Hugging Face model id or local checkpoint path.
-- `--video-path`: input video path.
-- `--task-instruction`: natural-language task description.
-- `--task-plan`: optional step-by-step task plan.
-- `--sample-hz`: video sampling rate. Default: `2.0`.
-- `--prompt`: optional full-prompt override.
-- `--output-jsonl`: optional output path; if omitted, the model response is printed only.
+* `--model-path`: Hugging Face model identifier or local checkpoint directory.
+* `--video-path`: Path to the input execution video.
+* `--task-instruction`: Natural-language description of the manipulation task.
+* `--task-plan`: Optional step-by-step task plan with progress annotations.
+* `--sample-hz`: Video sampling frequency in Hz. The default value is `2.0`.
+* `--prompt`: Optional override for the complete model prompt.
+* `--output-jsonl`: Optional output path. If omitted, the model response is printed to standard output.
 
-Render a prediction preview:
+### Prediction Visualization
+
+Render a prediction JSONL file as an annotated video:
 
 ```bash
 python scripts/utils/render_prediction_video.py \
@@ -111,15 +129,15 @@ python scripts/utils/render_prediction_video.py \
   --output-video outputs/example_01_pred_progress.mp4
 ```
 
-Use the corresponding JSONL path to render `example_02` or `example_03`.
+Use the corresponding input and output paths to visualize predictions for `example_02` or `example_03`.
 
-Reference outputs for the bundled examples are provided under `examples/reference_outputs/`.
+Reference outputs for the bundled examples are available under `examples/reference_outputs/`.
 
 ## Video Progress Benchmark
 
-The Video Progress Benchmark (VPB) evaluates process-level robot task progress estimation. It tests whether a model can capture advancement, stagnation, regression, and recovery throughout a robot execution video.
+The **Video Progress Benchmark (VPB)** evaluates process-level task progress estimation for robot manipulation. It measures whether a model can capture advancement, stagnation, regression, and recovery throughout an execution video.
 
-The benchmark release is hosted on Hugging Face:
+Download the benchmark from Hugging Face:
 
 ```bash
 huggingface-cli download InternRobotics/VLAC-Cut-Benchmark \
@@ -127,18 +145,19 @@ huggingface-cli download InternRobotics/VLAC-Cut-Benchmark \
   --local-dir /path/to/VLAC-Cut-Benchmark
 ```
 
-The dataset repository contains official splits and video archives. This GitHub repository contains the evaluation code.
+The dataset repository contains the official benchmark splits and video archives. This repository provides the corresponding preprocessing, inference, and evaluation code.
 
-## Reproduce VLAC-Cut on VPB
+## Evaluation on VPB
 
-Unpack the benchmark video archive:
+### 1. Extract the Benchmark Videos
 
 ```bash
 mkdir -p /path/to/vpb_videos
-tar -xf /path/to/VLAC-Cut-Benchmark/data/test_videos.tar -C /path/to/vpb_videos
+tar -xf /path/to/VLAC-Cut-Benchmark/data/test_videos.tar \
+  -C /path/to/vpb_videos
 ```
 
-Extract benchmark frames:
+### 2. Extract Video Frames
 
 ```bash
 python scripts/utils/extract_vpb_frames.py \
@@ -147,7 +166,7 @@ python scripts/utils/extract_vpb_frames.py \
   --frames-root /path/to/vpb_frames
 ```
 
-Build the VLAC-Cut evaluation manifest:
+### 3. Build the Evaluation Manifest
 
 ```bash
 python scripts/build_vpb_manifest.py \
@@ -156,7 +175,7 @@ python scripts/build_vpb_manifest.py \
   --out manifests/vlac_cut_vpb_eval.jsonl
 ```
 
-Run VLAC-Cut batch inference:
+### 4. Run Inference
 
 ```bash
 python scripts/run_vpb_inference.py \
@@ -165,9 +184,7 @@ python scripts/run_vpb_inference.py \
   --out predictions/vlac_cut_predictions.jsonl
 ```
 
-For a small end-to-end smoke run, add `--limit 2` before launching the full benchmark.
-
-Evaluate predictions:
+### 5. Evaluate Predictions
 
 ```bash
 python scripts/evaluate_vpb_predictions.py \
@@ -177,22 +194,26 @@ python scripts/evaluate_vpb_predictions.py \
   --out-md reports/vlac_cut_vpb_eval.md
 ```
 
-See [docs/evaluate_on_vpb.md](docs/evaluate_on_vpb.md) for accepted prediction formats and metric details.
+See [`docs/evaluate_on_vpb.md`](docs/evaluate_on_vpb.md) for prediction formats and metric definitions.
 
 ## Citation
 
+Please cite the following paper when using VLAC-Cut, the released model, or the Video Progress Benchmark:
+
 ```bibtex
 @misc{zhai2026maximizinghumanefficiencylargescale,
-      title={Maximizing Human Efficiency in Large-Scale Robot Post-Training via VLAC-Cut Guided Pipeline}, 
-      author={Shaopeng Zhai and Qi Zhang and Tianyi Zhang and Haoran Zhang and Fuxian Huang and Zhanhui Lin and Zijun Xu},
-      year={2026},
-      eprint={2607.09776},
-      archivePrefix={arXiv},
-      primaryClass={cs.RO},
-      url={https://arxiv.org/abs/2607.09776}, 
+  title         = {Maximizing Human Efficiency in Large-Scale Robot Post-Training via VLAC-Cut Guided Pipeline},
+  author        = {Shaopeng Zhai and Qi Zhang and Tianyi Zhang and Haoran Zhang and Fuxian Huang and Zhanhui Lin and Zijun Xu},
+  year          = {2026},
+  eprint        = {2607.09776},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2607.09776}
 }
 ```
 
 ## License
 
-The GitHub code is released under the MIT License. Model weights, benchmark videos, and third-party source data may have additional terms in their corresponding Hugging Face repositories.
+The source code in this repository is released under the [MIT License](LICENSE).
+
+The model weights, benchmark videos, and third-party source data may be subject to additional licenses or terms of use. Please refer to the corresponding Hugging Face repositories for details.

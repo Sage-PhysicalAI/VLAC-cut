@@ -12,6 +12,7 @@ THIS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = THIS_DIR.parent
 DEFAULT_MODEL_ID = "InternRobotics/VLAC-Cut"
 DEFAULT_SAMPLE_HZ = 2.0
+MODEL_ASSUMED_SAMPLE_HZ = 2.0
 
 SIGNED_NUM = r"([+-]?[0-9]+(?:\.[0-9]+)?)"
 POINT_TIME_RE = re.compile(r"(?:Time|时间)[:：]?\s*([0-9]+(?:\.[0-9]+)?)\s*s?", re.IGNORECASE)
@@ -292,6 +293,13 @@ def parse_point_blocks(text: str) -> tuple[list[float], list[float]]:
     return dedupe_sorted_points(times, values)
 
 
+def scale_times(times_sec: list[float], *, from_hz: float, to_hz: float) -> list[float]:
+    if from_hz <= 0 or to_hz <= 0:
+        return list(times_sec)
+    scale = float(from_hz) / float(to_hz)
+    return [round(float(time_val) * scale, 6) for time_val in times_sec]
+
+
 def main() -> int:
     args = parse_args()
     model_path = resolve_model_path(args.model_path)
@@ -334,7 +342,12 @@ def main() -> int:
             RequestConfig(max_tokens=args.max_new_tokens, temperature=0.0, top_k=1, top_p=1.0),
         )[0].choices[0].message.content
 
-    pred_point_times_sec, pred_point_progress = parse_point_blocks(response)
+    pred_point_times_model_sec, pred_point_progress = parse_point_blocks(response)
+    pred_point_times_sec = scale_times(
+        pred_point_times_model_sec,
+        from_hz=MODEL_ASSUMED_SAMPLE_HZ,
+        to_hz=float(args.sample_hz),
+    )
 
     output_row: dict[str, object] = {}
     if task_instruction is not None:
@@ -348,6 +361,8 @@ def main() -> int:
             "prompt_source": prompt_source,
             "prompt_variant": "chunk_all" if prompt_source != "raw_prompt" else "custom",
             "input_sample_hz": float(args.sample_hz),
+            "model_assumed_sample_hz": MODEL_ASSUMED_SAMPLE_HZ,
+            "output_time_scale_to_video_sec": MODEL_ASSUMED_SAMPLE_HZ / float(args.sample_hz),
             "input_frame_indices": sampled_indices,
             "input_timestamps_sec": sampled_timestamps_sec,
             "input_frame_count": len(sampled_indices),
@@ -355,6 +370,7 @@ def main() -> int:
             "prompt": prompt,
             "response": response,
             "pred_curve_parse_ok": bool(pred_point_progress),
+            "pred_curve_point_times_model_sec": pred_point_times_model_sec,
             "pred_curve_point_times_sec": pred_point_times_sec,
             "pred_curve_point_progress": pred_point_progress,
         }
@@ -366,6 +382,7 @@ def main() -> int:
         print(f"video_path={video_path}")
         print(f"output_jsonl={output_path}")
         print(f"input_sample_hz={float(args.sample_hz):.4f}")
+        print(f"output_time_scale_to_video_sec={MODEL_ASSUMED_SAMPLE_HZ / float(args.sample_hz):.6f}")
         print(f"input_frame_count={len(sampled_indices)}")
         print(f"pred_keypoint_count={len(pred_point_progress)}")
         print()

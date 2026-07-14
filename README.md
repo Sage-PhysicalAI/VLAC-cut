@@ -6,7 +6,7 @@ license: other
 
 **Video-based task progress estimation for robot manipulation.**
 
-[Model](https://huggingface.co/InternRobotics/VLAC-Cut) · [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark) · [Paper](<PAPER_URL>)
+[Paper](https://arxiv.org/abs/2607.09776) · [Code](https://github.com/InternRobotics/VLAC-cut) · [Model](https://huggingface.co/InternRobotics/VLAC-Cut) · [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
 
 VLAC-Cut predicts how a robot task progresses over time from a natural-language instruction and an execution video. Instead of assuming that progress always increases with time, the model captures non-monotonic execution patterns including advancement, stagnation, regression, and recovery.
 
@@ -14,9 +14,19 @@ This GitHub repository is the code and documentation entry point. Model weights 
 
 ## Highlights
 
-- **Video-level progress understanding:** reasons over temporally ordered robot videos rather than isolated images or image pairs.
+- **Video-level progress understanding:** reasons over robot videos rather than isolated images or image pairs, and cuts the video into good segments and bad segments.
 - **Non-monotonic process modeling:** recognizes advancement, stagnation, regression, and recovery.
-- **Reproducible VPB evaluation:** provides frame extraction, manifest construction, batch inference, and public metric computation code.
+- **General understanding capability:** enables zero-shot generalization across tasks, scenes, and viewpoints.
+- **Coarse/Fine-grained flexible:** adjusts the frequency of video understanding, achieving progress analysis from coarse-grained to fine-grained.
+
+## Model at a Glance
+
+| Property | Description |
+|---|---|
+| Base model | `Qwen/Qwen3-VL-30B-A3B-Instruct` |
+| Input | Task instruction, optional task plan, and sampled video frames |
+| Output | Timestamped task progress |
+| Flexible video sampling rate | `2 Hz`-`20 Hz` (default: `2.0`) |
 
 ## Repository Contents
 
@@ -43,8 +53,8 @@ This repository does not store model weights or the full VPB video archives.
 ## Installation
 
 ```bash
-git clone https://github.com/InternRobotics/VLAC-Cut
-cd VLAC-Cut
+git clone https://github.com/InternRobotics/VLAC-cut
+cd VLAC-cut
 pip install -r requirements.txt
 ```
 
@@ -173,10 +183,16 @@ See [docs/evaluate_on_vpb.md](docs/evaluate_on_vpb.md) for accepted prediction f
 
 ## Citation
 
-Please replace the placeholder below with the final paper BibTeX before public release.
-
 ```bibtex
-
+@misc{zhai2026maximizinghumanefficiencylargescale,
+      title={Maximizing Human Efficiency in Large-Scale Robot Post-Training via VLAC-Cut Guided Pipeline}, 
+      author={Shaopeng Zhai and Qi Zhang and Tianyi Zhang and Haoran Zhang and Fuxian Huang and Zhanhui Lin and Zijun Xu},
+      year={2026},
+      eprint={2607.09776},
+      archivePrefix={arXiv},
+      primaryClass={cs.RO},
+      url={https://arxiv.org/abs/2607.09776}, 
+}
 ```
 
 ## License

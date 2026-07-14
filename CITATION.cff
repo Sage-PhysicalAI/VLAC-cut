@@ -1,8 +1,26 @@
 cff-version: 1.2.0
-title: VLAC-Cut
-message: "Please replace this placeholder with the final citation before public release."
+title: "Maximizing Human Efficiency in Large-Scale Robot Post-Training via VLAC-Cut Guided Pipeline"
+message: "If you use VLAC-Cut, please cite this work."
 authors:
-  - family-names: TODO
-    given-names: TODO
+  - family-names: Zhai
+    given-names: Shaopeng
+  - family-names: Zhang
+    given-names: Qi
+  - family-names: Zhang
+    given-names: Tianyi
+  - family-names: Zhang
+    given-names: Haoran
+  - family-names: Huang
+    given-names: Fuxian
+  - family-names: Lin
+    given-names: Zhanhui
+  - family-names: Xu
+    given-names: Zijun
 date-released: 2026-07-14
-url: "https://github.com/InternRobotics/VLAC-Cut"
+url: "https://arxiv.org/abs/2607.09776"
+repository-code: "https://github.com/InternRobotics/VLAC-cut"
+identifiers:
+  - type: doi
+    value: 10.48550/arXiv.2607.09776
+  - type: other
+    value: arXiv:2607.09776

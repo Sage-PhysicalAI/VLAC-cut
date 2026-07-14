@@ -1,22 +1,21 @@
-# VLAC-Cut
-
-<p align="center">
-  <strong>Video-based Task Progress Estimation for Robot Manipulation</strong>
-</p>
+# VLAC-Cut: Process-Level Robot Trajectory Curation via Video Progress Estimation
 
 <div align="center">
 
-[Paper](https://arxiv.org/abs/2607.09776) · [Code](https://github.com/InternRobotics/VLAC-cut) · [Model](https://huggingface.co/InternRobotics/VLAC-Cut) · [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
+[Paper](https://arxiv.org/abs/2607.09776) ·
+[Code](https://github.com/InternRobotics/VLAC-cut) ·
+[Model](https://huggingface.co/InternRobotics/VLAC-Cut) ·
+[Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
 
 </div>
 
 ## Overview
 
-**VLAC-Cut** is a video-language model for estimating the temporal progress of robot manipulation tasks. Given a natural-language task instruction, an optional task plan, and an execution video, the model produces timestamped progress estimates throughout the execution.
+**VLAC-Cut** is a process-level multimodal trajectory critic for robot post-training data curation. Given a natural-language task instruction, an optional task plan, and a robot rollout video, VLAC-Cut estimates signed task progress over time and identifies temporal segments associated with task advancement or degradation.
 
-Unlike methods that assume task progress increases monotonically over time, VLAC-Cut models non-monotonic execution dynamics, including advancement, stagnation, regression, and recovery. This formulation supports process-level analysis of partial completion, temporary failure, and subsequent recovery.
+Unlike methods that assume task progress increases monotonically over time, VLAC-Cut models non-monotonic execution dynamics, including advancement, stagnation, regression, and recovery. This formulation supports process-level analysis of partial completion, temporary failure, subsequent recovery, and rollout segmentation for post-training data selection.
 
-This repository provides the official inference and evaluation code for VLAC-Cut. The model weights and Video Progress Benchmark data are hosted separately:
+This repository provides the official VLAC-Cut model inference code, example rollouts, and Video Progress Benchmark evaluation code. The model weights and benchmark data are hosted separately:
 
 * Model weights: [`InternRobotics/VLAC-Cut`](https://huggingface.co/InternRobotics/VLAC-Cut)
 * Benchmark data: [`InternRobotics/VLAC-Cut-Benchmark`](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)

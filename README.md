@@ -1,4 +1,4 @@
-# VLAC-Cut: Process-Level Robot Trajectory Curation via Video Progress Estimation
+# VLAC-Cut: Video Progress Estimation for Process-Level Robot Rollout Segmentation
 
 <div align="center">
 
@@ -200,14 +200,14 @@ See [`docs/evaluate_on_vpb.md`](docs/evaluate_on_vpb.md) for prediction formats 
 Please cite the following paper when using VLAC-Cut, the released model, or the Video Progress Benchmark:
 
 ```bibtex
-@misc{zhai2026maximizinghumanefficiencylargescale,
-  title         = {Maximizing Human Efficiency in Large-Scale Robot Post-Training via VLAC-Cut Guided Pipeline},
-  author        = {Shaopeng Zhai and Qi Zhang and Tianyi Zhang and Haoran Zhang and Fuxian Huang and Zhanhui Lin and Zijun Xu},
-  year          = {2026},
-  eprint        = {2607.09776},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.RO},
-  url           = {https://arxiv.org/abs/2607.09776}
+@misc{zhai2026helphumanefficientlargescalerobot,
+      title={HELP: Human-Efficient Large-Scale Robot Post-Training with Rollout Segmentation}, 
+      author={Shaopeng Zhai and Qi Zhang and Tianyi Zhang and Haoran Zhang and Fuxian Huang and Zhanhui Lin and Zijun Xu and Weinan Zhang},
+      year={2026},
+      eprint={2607.09776},
+      archivePrefix={arXiv},
+      primaryClass={cs.RO},
+      url={https://arxiv.org/abs/2607.09776}, 
 }
 ```
 

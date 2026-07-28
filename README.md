@@ -6,6 +6,7 @@
 [Code](https://github.com/InternRobotics/VLAC-cut) ·
 [Model](https://huggingface.co/InternRobotics/VLAC-Cut) ·
 [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
+[Full Data](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-FullData)
 
 </div>
 
@@ -194,6 +195,8 @@ python scripts/evaluate_vpb_predictions.py \
 ```
 
 See [`docs/evaluate_on_vpb.md`](docs/evaluate_on_vpb.md) for prediction formats and metric definitions.
+
+
 
 ## Citation
 

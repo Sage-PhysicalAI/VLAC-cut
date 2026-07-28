@@ -5,7 +5,7 @@
 [Paper](https://arxiv.org/abs/2607.09776) ·
 [Code](https://github.com/InternRobotics/VLAC-cut) ·
 [Model](https://huggingface.co/InternRobotics/VLAC-Cut) ·
-[Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark)
+[Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark) ·
 [Full Data](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-FullData)
 
 </div>

@@ -1,0 +1,49 @@
+backend: "openpi"
+
+# Exp-022: pi0.5 ARX delta-pose model trained on the mixed tube HIL/past data.
+model_path: "/path/to/openpi-tube-51894"
+precision: null
+
+# The base policy predicts 20 actions. DSRL executes a shorter 16-action chunk.
+num_action_chunks: 16
+action_dim: 7
+image_resize_size: [256, 256]
+use_proprio: True
+num_steps: 5
+
+openpi:
+  model_class_name: "OpenPi0ForDSRL"
+  pi05: True
+  config_name: "pi05_arx_deltapose_tube_color_hil_pastmix_main_wrist_puttube8000init_1epoch_base"
+  num_images_in_input: 2
+  flow_initial_noise_std: 1.0
+  action_dim: 32
+  action_horizon: 20
+  action_chunk: ${model.num_action_chunks}
+  action_env_dim: ${model.action_dim}
+  num_steps: ${model.num_steps}
+  train_expert_only: True
+  discrete_state_input: True
+  dsrl_state_dim: ${model.action_dim}
+  dsrl_action_noise_dim: ${model.openpi.action_dim}
+  dsrl_num_q_heads: 10
+  dsrl_image_latent_dim: 64
+  dsrl_state_latent_dim: 64
+  dsrl_hidden_dims: [512, 512, 512]
+  dsrl_action_magnitude: 1.0
+  dsrl_obs_mode: "rl_token"
+  dsrl_rl_token_pool: "mean"
+  dsrl_use_dino: True
+  dsrl_dino_model: "facebook/dinov2-small"
+  dsrl_dino_dim: 384
+  dsrl_dino_source: "main+wrist"
+
+data:
+  name: "arx"
+  repo_id: "tube_color_hil_pastmix"
+  asset_id: "assets"
+  prompt_from_task: True
+  assets_dir: ${model.model_path}
+  extra_delta_transform: False
+  default_prompt: null
+  freeze_gripper: False

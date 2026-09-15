@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arx-single-arm-env"
+version = "0.1.0"
+description = "ZMQ robot-side service for real-world RL on an ARX single-arm"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "The ARX Single-Arm Env Authors" }]
+keywords = ["robotics", "reinforcement-learning", "ARX", "ZMQ"]
+dependencies = [
+  "numpy>=1.24",
+  "pyzmq>=25.0",
+  "opencv-python>=4.8",
+  "h5py>=3.10",
+  "imageio-ffmpeg>=0.4.9",
+  "msgpack>=1.0",
+]
+
+[project.optional-dependencies]
+dev = []
+
+[tool.setuptools]
+py-modules = [
+  "vlac_arx_singlearm_robot_service",
+  "arx_robot_controller",
+  "rollout_recording",
+  "oopsie_rollout",
+  "operator_episode_control",
+  "episode_artifacts",
+  "rpc_codec",
+]
+
+[tool.setuptools.packages.find]
+include = ["tools*"]

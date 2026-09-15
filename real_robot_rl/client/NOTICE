@@ -1,0 +1,30 @@
+ARX Single-Arm Env
+Copyright 2026 The ARX Single-Arm Env Authors
+
+This product includes software developed for real-world reinforcement
+learning with ARX single-arm robots.
+
+---------------------------------------------------------------------------
+Third-party / vendor components
+
+1) ARX robot SDK (under bimanual/)
+
+   This repository currently retains ARX vendor libraries (shared objects,
+   headers, Python extensions, URDFs, and wrapper sources under bimanual/).
+   They are not licensed by the top-level Apache-2.0 license. Public
+   redistribution authorization is pending; see
+   LICENSES/ARX-SDK-LICENSE-PENDING.md. Do not publish or redistribute these
+   files until that placeholder is replaced by the vendor authorization and
+   applicable license terms.
+
+2) Eigen
+
+   Headers under bimanual/**/include/Eigen are from the Eigen project and
+   are primarily licensed under the Mozilla Public License v2.0. See the
+   Eigen project. A copy of MPL-2.0 is provided at LICENSES/MPL-2.0.txt.
+
+3) Runtime dependencies
+
+   numpy, pyzmq, msgpack, opencv-python, h5py, imageio-ffmpeg, and ROS Humble
+   runtime libraries are separate projects with their own licenses.
+---------------------------------------------------------------------------

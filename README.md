@@ -219,3 +219,9 @@ Please cite the following paper when using VLAC-Cut, the released model, or the 
 The source code in this repository is released under the [MIT License](LICENSE).
 
 The model weights, benchmark videos, and third-party source data may be subject to additional licenses or terms of use. Please refer to the corresponding Hugging Face repositories for details.
+
+## Real-Robot Reinforcement Learning
+
+ARX single-arm client and VLAC-Cut + DSRL training are available in
+[`real_robot_rl/`](real_robot_rl/README.md). The two projects keep separate
+environments; the existing inference and benchmark entry points are unchanged.

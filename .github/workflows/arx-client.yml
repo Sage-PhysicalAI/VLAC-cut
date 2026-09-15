@@ -1,0 +1,53 @@
+name: ARX client checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: real_robot_rl/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install .
+      - name: Syntax check
+        run: |
+          python -m py_compile \
+            vlac_arx_singlearm_robot_service.py \
+            arx_robot_controller.py \
+            rollout_recording.py \
+            oopsie_rollout.py \
+            operator_episode_control.py \
+            episode_artifacts.py \
+            rpc_codec.py \
+            examples/minimal_req_client.py \
+            examples/random_policy_dry_run.py
+      - name: Shell syntax check
+        run: bash -n scripts/run_robot_service.sh scripts/run_human_success_dashboard.sh
+      - name: Unit tests (no hardware)
+        run: python -m unittest discover -s tests -v
+      - name: Safe RPC dry-run smoke test
+        run: python examples/random_policy_dry_run.py
+      - name: Build portable wheel and import outside source tree
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir dist
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+
+          wheel = next(Path("dist").glob("*.whl"))
+          with zipfile.ZipFile(wheel) as archive:
+              bundled = [name for name in archive.namelist() if name.startswith("bimanual/")]
+          if bundled:
+              raise SystemExit(f"portable wheel unexpectedly bundled vendor SDK files: {bundled[:3]}")
+          PY
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          cd /tmp
+          python -c "import rpc_codec, vlac_arx_singlearm_robot_service"

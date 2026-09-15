@@ -1,0 +1,21 @@
+defaults:
+  - vlac_arx_singlearm_dsrl_openpi
+  - override /models@model: pi05_arx_tube_color_hil_pastmix_for_dsrl
+  - _self_
+
+algorithm:
+  vlm_reward:
+    model_path: /path/to/VLAC-Cut
+    task_instruction: >-
+      将带蓝色盖的试管从左侧透明亚克力试管架移至右侧黄色木质试管架的一个空孔位。
+    task_plan: |-
+      爪夹从初始位置启动并朝透明架接近：0%
+      爪夹位于目标试管正上方并完成对准：15%
+      爪夹下降并包住试管：30%
+      爪夹闭合，试管被稳定提离透明架：45%
+      夹持试管向右侧黄色木架平移：60%
+      试管位于黄色木架空孔正上方，姿态对准孔位：75%
+      试管下降并插入黄色木架孔内：90%
+      爪夹打开，试管保持插在黄色木架孔内，爪夹已撤离：100%
+
+      请覆盖视频从开始到结束的状态；最后一行必须对应视频末尾时刻的进度。

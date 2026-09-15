@@ -1,0 +1,23 @@
+**/__pycache__
+.idea/
+**/.DS_STORE
+**/log
+**/build
+**/dist
+**/*.egg-info
+**/*.txt
+**/.vscode
+**/outputs
+**/wandb
+**/.venv
+.uv-cache
+logs/
+env_clients/maniskill/assets
+third_party/robotwin/
+third_party/openpi
+third_party/starVLA/
+third_party/arx_single_arm/
+.claude
+
+# Machine-specific environment selection and model paths
+*.local.env

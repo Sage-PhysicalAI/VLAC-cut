@@ -1,0 +1,29 @@
+logs/
+third_party/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+
+# Local lab overrides (cameras, internal hosts, tokens) — never publish
+config/robot.local.env
+*.local.env
+
+# Secrets / credentials
+.env
+.env.*
+!.env.example
+**/credentials*.json
+**/*hf_token*
+
+# Runtime artifacts (keep directories locally; do not commit contents)
+logs/**/*.jpg
+logs/**/*.mp4
+logs/**/*.h5
+logs/**/*.partial/
+*.partial/

@@ -1,0 +1,149 @@
+defaults:
+  - envs/vlac_arx_singlearm@env.train
+  - envs/vlac_arx_singlearm@env.eval
+  - models@model: pi05_arx_for_dsrl
+  - _self_
+
+hydra:
+  run:
+    dir: outputs/${runner.logger.experiment_name}/${now:%Y-%m-%d_%H-%M}
+
+algorithm:
+  policy_class: dsrl
+  n_step: 1
+  agg_reward: sum
+  reward_source: vlm_progress
+
+  vlm_reward:
+    model_path: /path/to/VLAC-Cut
+    server_url: http://127.0.0.1:8095
+    timeout_sec: 1800
+    reward_mode: progress_minus_one
+    beta: 1.0
+    gamma_chunk: ${algorithm.gamma}
+    progress_scale: 0.01
+    on_failure: drop_episode
+    # null reuses the instruction returned by the ARX service. Set a string to
+    # use a separate instruction only for VLAC-Cut scoring.
+    task_instruction: null
+    task_plan: null
+    frame_output_dir: null
+    use_rollout_obs_fallback: true
+    render_reward_video: true
+    render_output_dir: null
+    render_fps: 2.0
+    render_max_frames: 0
+
+  gamma: 0.99
+  tau: 0.005
+  backup_entropy: False
+  agg_q: redq
+  critic_actor_ratio: 1
+  auto_entropy_tuning: False
+  initial_alpha: 0.01
+  target_entropy: -8
+  alpha_lr: 3.0e-4
+  alpha_clip_grad: 10.0
+
+  utd_ratio: 1.0
+  global_warmup_steps: 128
+  global_replay_buffer_size: 10000
+  global_batch_size: 128
+  micro_batch_size: 64
+  queue_size: 2
+
+  rollout_epochs: 1
+  eval_rollout_epochs: 1
+
+env:
+  env_client_host: "localhost"
+  env_client_base_port: 5550
+  train:
+    seed: ${runner.seed}
+    total_num_envs: 1
+    max_episode_steps: 512
+    group_size: 1
+    action_dim: ${model.action_dim}
+    request_timeout_ms: 10000
+    # Keep the RPC alive while the robot-side reset waits for user confirmation.
+    reset_request_timeout_ms: 1250000
+    image_center_crop_square: True
+    image_resize_size: ${model.image_resize_size}
+    robot_runtime_config:
+      smoothing_alpha: 0.2
+      interpolation_steps: 1
+      control_freq: 30
+      chunk_action_mode: delta_chunk
+      video_reward_recording: true
+      raw_video_recording: false
+      raw_video_fps: 30
+      raw_video_output_dir: logs/raw_rollout_videos
+      raw_video_camera: main_image
+      video_reward_sample_hz: 2.0
+      video_reward_output_dir: logs/vlm_reward_episodes
+      video_reward_camera: main_image
+      reset_user_confirmation_required: true
+      # Positive values auto-confirm on timeout; 0 waits indefinitely for Enter.
+      reset_user_confirmation_timeout_sec: 60
+      reset_user_confirmation_prompt: null
+      operator_episode_control: true
+    robot_servers:
+      - name: arx_singlearm_0
+        host: "0.0.0.0"
+        port: 7000
+        connection_mode: "bind"
+  eval:
+    seed: ${runner.seed}
+    total_num_envs: 1
+    max_episode_steps: ${env.train.max_episode_steps}
+    group_size: 1
+    use_fixed_reset_state_ids: True
+    action_dim: ${model.action_dim}
+    request_timeout_ms: ${env.train.request_timeout_ms}
+    reset_request_timeout_ms: ${env.train.reset_request_timeout_ms}
+    image_center_crop_square: ${env.train.image_center_crop_square}
+    image_resize_size: ${env.train.image_resize_size}
+    robot_servers: ${env.train.robot_servers}
+
+training:
+  optim:
+    lr: 1.0e-4
+    value_lr: 3.0e-4
+    clip_grad: 3.5
+    critic_clip_grad: 10.0
+
+  fsdp_config:
+    strategy: "fsdp"
+    sharding_strategy: "no_shard"
+    gradient_checkpointing: False
+    forward_prefetch: False
+    backward_prefetch: null
+    mixed_precision:
+      param_dtype: ${model.precision}
+      reduce_dtype: ${model.precision}
+      buffer_dtype: ${model.precision}
+
+runner:
+  seed: 0
+  experiment_root: null
+  dataset_name: base
+  reward_name: null
+  run_name: null
+  max_epochs: 1000
+  eval_interval: 0
+  save_interval: 10
+  save_video: False
+  resume_from: null
+  is_debug: False
+  prefill_dataset_paths: []
+  reward_label_root: null
+  compute_missing_rewards: True
+  initial_update_steps: 0
+  rollout_enabled: True
+  rollout_policy: policy
+  prefetch_rollouts: False
+  rollout_archive_dir: null
+  save_replay_buffer: True
+  logger:
+    project: "VLARLKit"
+    experiment_name: "vlac_arx_singlearm_dsrl_openpi"

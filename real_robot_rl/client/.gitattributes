@@ -1,0 +1,2 @@
+# Preserve the exact upstream legal text, including its historical whitespace.
+LICENSES/MPL-2.0.txt -whitespace

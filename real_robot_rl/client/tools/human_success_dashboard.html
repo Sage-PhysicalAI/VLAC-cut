@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARX Human Success Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7f5;
+      --panel: #ffffff;
+      --ink: #17211c;
+      --muted: #68756e;
+      --border: #dfe7e2;
+      --green: #299968;
+      --green-soft: #e9f6ef;
+      --blue: #2768c8;
+      --blue-soft: #edf3ff;
+      --red: #c84f5b;
+      --red-soft: #fbecef;
+      --amber: #a66b13;
+      --amber-soft: #fff5dc;
+      --shadow: 0 12px 36px rgba(35, 72, 53, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(41, 153, 104, 0.09), transparent 28rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Noto Sans SC", sans-serif;
+    }
+
+    main {
+      width: min(1480px, calc(100% - 32px));
+      margin: 30px auto 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 7px;
+      font-size: clamp(25px, 3vw, 39px);
+      letter-spacing: -0.035em;
+      font-weight: 720;
+    }
+
+    .subtitle, .status, .card-label, .meta { color: var(--muted); }
+    .subtitle { margin: 0; font-size: 14px; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .controls label { font-size: 13px; color: var(--muted); }
+
+    input {
+      width: 76px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    button {
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--ink);
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover { background: #2a3931; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card, .panel {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+    }
+
+    .card {
+      min-height: 116px;
+      padding: 20px;
+      border-radius: 16px;
+    }
+
+    .card-label { font-size: 13px; }
+    .card-value { margin-top: 8px; font-size: 31px; font-weight: 720; }
+    .card-value.green { color: var(--green); }
+    .card-value.red { color: var(--red); }
+    .card-note { margin-top: 5px; color: var(--muted); font-size: 12px; }
+
+    .panel {
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 18px;
+      margin-bottom: 10px;
+    }
+
+    h2 { margin: 0; font-size: 18px; font-weight: 680; }
+    .status { font-size: 12px; text-align: right; }
+    .error { color: var(--red); }
+
+    .chart-wrap {
+      position: relative;
+      min-height: 360px;
+      overflow: hidden;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+      overflow: visible;
+    }
+
+    .chart-scroll { overflow-x: auto; }
+    .grid-line { stroke: #dfe5e1; stroke-width: 1; }
+    .axis-line { stroke: #536159; stroke-width: 1.25; }
+    .axis-text { fill: #627068; font-size: 13px; }
+    .axis-title { fill: #26322b; font-size: 15px; font-weight: 600; }
+    .rate-line {
+      fill: none;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .series-dot { fill: #fff; stroke-width: 2; cursor: help; }
+    .label-dot { stroke-width: 1.25; cursor: help; }
+    .label-dot.success { fill: rgba(41, 153, 104, 0.7); stroke: #299968; }
+    .label-dot.failure { fill: rgba(200, 79, 91, 0.66); stroke: #c84f5b; }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin: 5px 6px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-line { width: 34px; border-top: 3px solid var(--green); }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .legend-dot.success { background: var(--green); }
+    .legend-dot.failure { background: var(--red); }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 340px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .pill {
+      display: inline-flex;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .pill.success { color: #147148; background: var(--green-soft); }
+    .pill.failure { color: #a43743; background: var(--red-soft); }
+    .pill.warning { color: #82520c; background: var(--amber-soft); }
+
+    .readiness-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .readiness-item {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafcfb;
+    }
+
+    .readiness-value { margin-top: 6px; font-size: 22px; font-weight: 700; }
+    .readiness-copy {
+      padding: 13px 15px;
+      border-radius: 11px;
+      background: var(--green-soft);
+      color: #185f40;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+    .readiness-copy.warning { background: var(--amber-soft); color: #74500f; }
+    .readiness-copy.error { background: var(--red-soft); color: #8c3540; }
+    .readiness-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+    .readiness-note a { color: var(--green); }
+
+    .comparison-copy {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 11px;
+      background: var(--blue-soft);
+      color: #244f91;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .nowrap { white-space: nowrap; }
+    .episode-set { min-width: 190px; color: var(--muted); }
+
+    .warnings {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fff6df;
+      color: #765814;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 850px) {
+      main { width: min(100% - 20px, 1480px); margin-top: 18px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .readiness-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls { width: 100%; justify-content: space-between; }
+      .panel { padding: 14px; }
+    }
+
+    @media (max-width: 480px) {
+      .cards { grid-template-columns: 1fr; }
+      .readiness-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1 id="page-title">Human Success Dashboard</h1>
+        <p class="subtitle" id="page-subtitle">ARX 人工标签滑动窗口统计</p>
+      </div>
+      <div class="controls">
+        <label for="window">窗口大小</label>
+        <input id="window" type="number" min="1" max="1000" value="__DEFAULT_WINDOW__">
+        <button id="refresh" type="button">立即刷新</button>
+      </div>
+    </header>
+
+    <section class="cards" aria-label="实验汇总">
+      <article class="card">
+        <div class="card-label">已标注 Rollout</div>
+        <div class="card-value" id="total">—</div>
+        <div class="card-note" id="episode-range">等待数据</div>
+      </article>
+      <article class="card">
+        <div class="card-label">总体成功率</div>
+        <div class="card-value green" id="overall-rate">—</div>
+        <div class="card-note" id="overall-note">当前实验全部人工标签</div>
+      </article>
+      <article class="card">
+        <div class="card-label">成功 / 失败</div>
+        <div class="card-value" id="counts">—</div>
+        <div class="card-note">绿色为成功，红色为失败</div>
+      </article>
+      <article class="card">
+        <div class="card-label">当前滑动成功率</div>
+        <div class="card-value green" id="rolling-rate">—</div>
+        <div class="card-note" id="rolling-note">最近 10 条标签</div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="comparison-title">实验汇总</h2>
+        <div class="status" id="comparison-status">正在读取对比数据…</div>
+      </div>
+      <div class="readiness-copy" id="task-scope">正在核对两组数据的任务 instruction…</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Reward</th>
+              <th>Episode 集合</th>
+              <th>样本数</th>
+              <th>成功 / 失败</th>
+              <th>总体成功率</th>
+              <th id="comparison-window-heading">最后 10 条</th>
+              <th>成功 Episode 平均长度</th>
+              <th>实验时间</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-rows"></tbody>
+        </table>
+      </div>
+      <div class="comparison-copy" id="comparison-message">等待两组完整实验数据。</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Oopsie 全目录校验（不参与上方实验对比）</h2>
+        <span class="pill warning" id="oopsie-status">正在运行官方校验…</span>
+      </div>
+      <div class="readiness-grid">
+        <div class="readiness-item">
+          <div class="card-label">官方格式校验（全目录）</div>
+          <div class="readiness-value" id="oopsie-validator">—</div>
+          <div class="card-note">通过 / 总数</div>
+        </div>
+        <div class="readiness-item">
+          <div class="card-label">当前实验可提交标签成功率</div>
+          <div class="readiness-value" id="oopsie-rate">—</div>
+          <div class="card-note" id="oopsie-counts">等待数据</div>
+        </div>
+        <div class="readiness-item">
+          <div class="card-label">未进入提交目录</div>
+          <div class="readiness-value" id="oopsie-excluded">—</div>
+          <div class="card-note">保留标签，但不会上传</div>
+        </div>
+        <div class="readiness-item">
+          <div class="card-label">上传凭据</div>
+          <div class="readiness-value" id="oopsie-credentials">—</div>
+          <div class="card-note" id="oopsie-lab">Lab ID 未检查</div>
+        </div>
+      </div>
+      <div class="readiness-copy warning" id="oopsie-message">正在检查提交目录与本机配置。</div>
+      <p class="readiness-note">
+        此处的校验总数来自整个 <code>logs/oopsie_rollouts</code>，可能包含其他历史任务，
+        只用于检查上传目录，不进入上方两组实验的样本数、成功率或曲线。本页只读，不会上传数据。依据
+        <a href="https://oopsie-data.com/upload/" target="_blank" rel="noreferrer">Oopsie 官方 validator</a>
+        检查；真正提交仍需人工执行 <code>oopsie-data upload --path logs/oopsie_rollouts</code>。
+      </p>
+      <div class="table-wrap" id="oopsie-issues-wrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Episode</th>
+              <th>标签</th>
+              <th>状态 / 原因</th>
+            </tr>
+          </thead>
+          <tbody id="oopsie-issues"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="chart-title">Human Success Rate (Rolling Window = 10)</h2>
+        <div class="status" id="status">正在读取标签…</div>
+      </div>
+      <div class="chart-scroll">
+        <div class="chart-wrap" id="chart-wrap">
+          <svg id="chart" viewBox="0 0 1200 500" role="img" aria-label="人工成功率滑动窗口折线图"></svg>
+        </div>
+      </div>
+      <div class="legend" id="success-legend" aria-label="图例"></div>
+      <div class="warnings" id="warnings"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>成功 Episode 长度变化</h2>
+        <div class="status" id="episode-length-status">正在读取视频时长…</div>
+      </div>
+      <div class="chart-scroll">
+        <div class="chart-wrap" id="episode-length-chart-wrap">
+          <svg id="episode-length-chart" viewBox="0 0 1200 500" role="img" aria-label="成功 episode 长度变化折线图"></svg>
+        </div>
+      </div>
+      <div class="legend" id="episode-length-legend" aria-label="图例"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>最近 20 条人工标签</h2>
+        <div class="meta">数据来自持久化 <code>*.label.json</code></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>顺序</th>
+              <th>Episode</th>
+              <th>结果</th>
+              <th>终端输入</th>
+              <th>结束原因</th>
+              <th>滑动成功率</th>
+              <th>标注时间</th>
+            </tr>
+          </thead>
+          <tbody id="recent-labels"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const refreshMilliseconds = __REFRESH_MILLISECONDS__;
+    const windowInput = document.getElementById("window");
+    const refreshButton = document.getElementById("refresh");
+    const seriesColors = ["#2768c8", "#299968", "#a66b13", "#7b5bc7"];
+    let refreshTimer = null;
+
+    function svgElement(tag, attributes = {}, text = "") {
+      const element = document.createElementNS(SVG_NS, tag);
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+      if (text) element.textContent = text;
+      return element;
+    }
+
+    function formatPercent(value) {
+      return value === null || value === undefined ? "—" : `${value.toFixed(1)}%`;
+    }
+
+    function formatSigned(value, suffix = "") {
+      if (value === null || value === undefined) return "—";
+      const prefix = value > 0 ? "+" : "";
+      return `${prefix}${value.toFixed(1)}${suffix}`;
+    }
+
+    function formatTimeRange(session) {
+      if (!session.started_at || !session.ended_at) return "—";
+      return `${new Date(session.started_at).toLocaleString()} – ${new Date(session.ended_at).toLocaleString()}`;
+    }
+
+    function renderSeriesLegend(elementId, experiments, suffix) {
+      const legend = document.getElementById(elementId);
+      legend.replaceChildren();
+      experiments.forEach((experiment, index) => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        const line = document.createElement("span");
+        line.className = "legend-line";
+        line.style.borderTopColor = seriesColors[index % seriesColors.length];
+        item.append(line, `${experiment.name}${suffix}`);
+        legend.appendChild(item);
+      });
+    }
+
+    function drawChart(experiments) {
+      const svg = document.getElementById("chart");
+      const chartWrap = document.getElementById("chart-wrap");
+      svg.replaceChildren();
+      chartWrap.querySelector(".empty")?.remove();
+      renderSeriesLegend("success-legend", experiments, " · 滑动成功率");
+      const populated = experiments.filter(experiment => experiment.points.length);
+
+      if (!populated.length) {
+        svg.style.display = "none";
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "当前目录还没有可用的人工标签";
+        chartWrap.appendChild(empty);
+        return;
+      }
+      svg.style.display = "block";
+
+      const width = 1200;
+      const height = 500;
+      const margin = { top: 28, right: 28, bottom: 62, left: 76 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const maxCount = Math.max(...populated.map(experiment => experiment.session.count));
+      const x = order => margin.left + (maxCount <= 1 ? plotWidth / 2 : (order - 1) * plotWidth / (maxCount - 1));
+      const y = value => margin.top + (100 - value) * plotHeight / 100;
+
+      [0, 20, 40, 60, 80, 100].forEach(tick => {
+        svg.appendChild(svgElement("line", {
+          x1: margin.left, y1: y(tick), x2: width - margin.right, y2: y(tick), class: "grid-line"
+        }));
+        svg.appendChild(svgElement("text", {
+          x: margin.left - 13, y: y(tick) + 5, "text-anchor": "end", class: "axis-text"
+        }, String(tick)));
+      });
+
+      const tickCount = Math.min(6, maxCount);
+      const xTickOrders = Array.from({ length: tickCount }, (_, index) =>
+        tickCount === 1 ? 1 : 1 + Math.round(index * (maxCount - 1) / (tickCount - 1))
+      );
+      [...new Set(xTickOrders)].forEach(order => {
+        svg.appendChild(svgElement("line", {
+          x1: x(order), y1: margin.top, x2: x(order), y2: height - margin.bottom, class: "grid-line"
+        }));
+        svg.appendChild(svgElement("text", {
+          x: x(order), y: height - margin.bottom + 25, "text-anchor": "middle", class: "axis-text"
+        }, String(order)));
+      });
+
+      svg.appendChild(svgElement("line", {
+        x1: margin.left, y1: height - margin.bottom, x2: width - margin.right,
+        y2: height - margin.bottom, class: "axis-line"
+      }));
+      svg.appendChild(svgElement("line", {
+        x1: margin.left, y1: margin.top, x2: margin.left,
+        y2: height - margin.bottom, class: "axis-line"
+      }));
+      svg.appendChild(svgElement("text", {
+        x: margin.left + plotWidth / 2, y: height - 13, "text-anchor": "middle", class: "axis-title"
+      }, "实验内 Rollout 顺序"));
+      svg.appendChild(svgElement("text", {
+        x: 19, y: margin.top + plotHeight / 2, "text-anchor": "middle",
+        transform: `rotate(-90 19 ${margin.top + plotHeight / 2})`, class: "axis-title"
+      }, "成功率 (%)"));
+
+      populated.forEach((experiment, index) => {
+        const color = seriesColors[index % seriesColors.length];
+        const rollingPoints = experiment.points.filter(point => point.rolling_success_rate !== null);
+        const linePoints = rollingPoints
+          .map(point => `${x(point.order)},${y(point.rolling_success_rate)}`)
+          .join(" ");
+        if (linePoints) {
+          svg.appendChild(svgElement("polyline", {
+            points: linePoints,
+            class: "rate-line",
+            stroke: color
+          }));
+        }
+        rollingPoints.forEach(point => {
+          const circle = svgElement("circle", {
+            cx: x(point.order),
+            cy: y(point.rolling_success_rate),
+            r: 3.2,
+            class: "series-dot",
+            stroke: color
+          });
+          circle.appendChild(svgElement("title", {},
+            `${experiment.name} · #${point.order} · Episode ${point.episode_id}\n` +
+            `${point.human_success ? "本条成功" : "本条失败"} · 滑动成功率 ${formatPercent(point.rolling_success_rate)}`
+          ));
+          svg.appendChild(circle);
+        });
+      });
+    }
+
+    function drawEpisodeLengthChart(experiments) {
+      const svg = document.getElementById("episode-length-chart");
+      const chartWrap = document.getElementById("episode-length-chart-wrap");
+      const series = experiments.map(experiment => ({
+        experiment,
+        points: experiment.points.filter(point =>
+          point.human_success && point.episode_length_seconds !== null
+        )
+      }));
+      const successfulPoints = series.flatMap(item => item.points);
+      svg.replaceChildren();
+      chartWrap.querySelector(".empty")?.remove();
+      renderSeriesLegend("episode-length-legend", experiments, " · 成功 Episode 时长");
+
+      if (!successfulPoints.length) {
+        svg.style.display = "none";
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "当前实验还没有可读取长度的成功 episode";
+        chartWrap.appendChild(empty);
+        return;
+      }
+      svg.style.display = "block";
+
+      const width = 1200;
+      const height = 500;
+      const margin = { top: 28, right: 28, bottom: 62, left: 76 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const maxLength = Math.max(...successfulPoints.map(point => point.episode_length_seconds));
+      const yMax = Math.max(5, Math.ceil(maxLength / 5) * 5);
+      const maxCount = Math.max(...experiments.map(experiment => experiment.session.count));
+      const x = order => margin.left + (maxCount <= 1 ? plotWidth / 2 : (order - 1) * plotWidth / (maxCount - 1));
+      const y = value => margin.top + (yMax - value) * plotHeight / yMax;
+
+      Array.from({ length: 6 }, (_, index) => index * yMax / 5).forEach(tick => {
+        svg.appendChild(svgElement("line", {
+          x1: margin.left, y1: y(tick), x2: width - margin.right, y2: y(tick), class: "grid-line"
+        }));
+        svg.appendChild(svgElement("text", {
+          x: margin.left - 13, y: y(tick) + 5, "text-anchor": "end", class: "axis-text"
+        }, tick.toFixed(tick % 1 === 0 ? 0 : 1)));
+      });
+
+      const tickCount = Math.min(6, maxCount);
+      const xTickOrders = Array.from({ length: tickCount }, (_, index) =>
+        tickCount === 1 ? 1 : 1 + Math.round(index * (maxCount - 1) / (tickCount - 1))
+      );
+      [...new Set(xTickOrders)].forEach(order => {
+        svg.appendChild(svgElement("line", {
+          x1: x(order), y1: margin.top, x2: x(order), y2: height - margin.bottom, class: "grid-line"
+        }));
+        svg.appendChild(svgElement("text", {
+          x: x(order), y: height - margin.bottom + 25, "text-anchor": "middle", class: "axis-text"
+        }, String(order)));
+      });
+
+      svg.appendChild(svgElement("line", {
+        x1: margin.left, y1: height - margin.bottom, x2: width - margin.right,
+        y2: height - margin.bottom, class: "axis-line"
+      }));
+      svg.appendChild(svgElement("line", {
+        x1: margin.left, y1: margin.top, x2: margin.left,
+        y2: height - margin.bottom, class: "axis-line"
+      }));
+      svg.appendChild(svgElement("text", {
+        x: margin.left + plotWidth / 2, y: height - 13, "text-anchor": "middle", class: "axis-title"
+      }, "训练内 Rollout 顺序"));
+      svg.appendChild(svgElement("text", {
+        x: 19, y: margin.top + plotHeight / 2, "text-anchor": "middle",
+        transform: `rotate(-90 19 ${margin.top + plotHeight / 2})`, class: "axis-title"
+      }, "Episode 长度（秒）"));
+
+      series.forEach(({ experiment, points }, index) => {
+        if (!points.length) return;
+        const color = seriesColors[index % seriesColors.length];
+        const linePoints = points
+          .map(point => `${x(point.order)},${y(point.episode_length_seconds)}`)
+          .join(" ");
+        svg.appendChild(svgElement("polyline", {
+          points: linePoints,
+          class: "rate-line",
+          stroke: color
+        }));
+        points.forEach(point => {
+          const circle = svgElement("circle", {
+            cx: x(point.order),
+            cy: y(point.episode_length_seconds),
+            r: 3.7,
+            class: "series-dot",
+            stroke: color
+          });
+          circle.appendChild(svgElement("title", {},
+            `${experiment.name} · #${point.order} · Episode ${point.episode_id}\n` +
+            `成功 · 长度 ${point.episode_length_seconds.toFixed(2)} 秒`
+          ));
+          svg.appendChild(circle);
+        });
+      });
+    }
+
+    function renderComparison(experiments, comparison, rollingWindow, taskInstructions) {
+      const body = document.getElementById("comparison-rows");
+      body.replaceChildren();
+      const taskScope = document.getElementById("task-scope");
+      if (taskInstructions.length === 1) {
+        taskScope.className = "readiness-copy";
+        taskScope.textContent = `任务范围已核对：所选标签的 instruction 均为 “${taskInstructions[0]}”`;
+      } else if (taskInstructions.length > 1) {
+        taskScope.className = "readiness-copy error";
+        taskScope.textContent = `警告：所选数据包含 ${taskInstructions.length} 个不同的 instruction：${taskInstructions.join("；")}`;
+      } else {
+        taskScope.className = "readiness-copy warning";
+        taskScope.textContent = "当前实验没有可核对的 instruction。";
+      }
+      document.getElementById("comparison-window-heading").textContent = `最后 ${rollingWindow} 条`;
+      experiments.forEach(experiment => {
+        const summary = experiment.summary;
+        const lengths = summary.successful_episode_lengths;
+        const definition = experiment.definition;
+        const row = document.createElement("tr");
+        const cells = [
+          experiment.name,
+          definition?.episode_ids || "自动识别最近实验",
+          definition ? `${experiment.session.count} / ${definition.expected_count}` : experiment.session.count,
+          `${summary.success} / ${summary.failure}`,
+          formatPercent(summary.success_rate),
+          formatPercent(summary.current_rolling_success_rate),
+          lengths.mean_seconds === null
+            ? "—"
+            : `${lengths.mean_seconds.toFixed(2)} 秒` +
+              (lengths.missing ? `（另缺 ${lengths.missing} 条视频）` : ""),
+          formatTimeRange(experiment.session)
+        ];
+        cells.forEach((value, index) => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          if ([0, 2, 3, 4, 5, 6].includes(index)) cell.classList.add("nowrap");
+          if (index === 1) cell.classList.add("episode-set");
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+
+      const status = document.getElementById("comparison-status");
+      const missing = experiments.reduce(
+        (total, experiment) => total + (experiment.definition?.missing_episode_ids.length || 0),
+        0
+      );
+      status.className = missing ? "status error" : "status";
+      status.textContent = missing
+        ? `实验定义中有 ${missing} 条标签缺失`
+        : `${experiments.length} 组实验 · 按各自训练顺序对齐`;
+
+      const message = document.getElementById("comparison-message");
+      if (!comparison) {
+        message.textContent = "当前只配置了一组实验，暂无组间差值。";
+        return;
+      }
+      message.textContent =
+        `描述性对比：${comparison.current_name} 相比 ${comparison.baseline_name}，` +
+        `成功次数 ${formatSigned(comparison.success_count_delta)}，` +
+        `总体成功率 ${formatSigned(comparison.success_rate_delta_pp, " 个百分点")}；` +
+        `最后 ${rollingWindow} 条的滑动成功率差 ${formatSigned(comparison.current_rolling_success_rate_delta_pp, " 个百分点")}；` +
+        `成功 episode 平均长度差 ${formatSigned(comparison.mean_successful_episode_length_delta_seconds, " 秒")}。` +
+        "该结果仅描述这两次实验，不代表统计显著性。";
+    }
+
+    function renderRecent(points) {
+      const body = document.getElementById("recent-labels");
+      body.replaceChildren();
+      points.slice(-20).reverse().forEach(point => {
+        const row = document.createElement("tr");
+        const cells = [
+          point.order,
+          point.episode_id,
+          point.human_success ? "成功" : "失败",
+          point.label_value || "—",
+          point.episode_end_reason || "—",
+          formatPercent(point.rolling_success_rate),
+          new Date(point.labeled_at).toLocaleString()
+        ];
+        cells.forEach((value, index) => {
+          const cell = document.createElement("td");
+          if (index === 2) {
+            const pill = document.createElement("span");
+            pill.className = `pill ${point.human_success ? "success" : "failure"}`;
+            pill.textContent = String(value);
+            cell.appendChild(pill);
+          } else {
+            cell.textContent = String(value);
+          }
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+    }
+
+    function renderOopsie(readiness) {
+      const status = document.getElementById("oopsie-status");
+      const statusLabels = {
+        ready: ["可以提交", "success"],
+        credentials_required: ["数据通过 · 待配置凭据", "warning"],
+        validator_unavailable: ["校验器不可用", "failure"],
+        blocked: ["数据未通过", "failure"]
+      };
+      const [statusText, statusClass] = statusLabels[readiness.status] || ["未知", "warning"];
+      status.className = `pill ${statusClass}`;
+      status.textContent = statusText;
+
+      const validator = readiness.validator;
+      const labels = readiness.validated_labels;
+      document.getElementById("oopsie-validator").textContent =
+        `${validator.passed} / ${validator.total}`;
+      document.getElementById("oopsie-rate").textContent = formatPercent(labels.success_rate);
+      document.getElementById("oopsie-counts").textContent =
+        `${labels.success} 成功 / ${labels.failure} 失败，共 ${labels.count} 条`;
+      document.getElementById("oopsie-excluded").textContent = readiness.excluded_labels.length;
+      document.getElementById("oopsie-credentials").textContent =
+        readiness.credentials_ready ? "已配置" : "未配置";
+      document.getElementById("oopsie-lab").textContent = readiness.credentials.lab_id
+        ? `Lab ID: ${readiness.credentials.lab_id}`
+        : "需要运行 oopsie-data init";
+
+      const message = document.getElementById("oopsie-message");
+      if (readiness.ready_to_upload) {
+        message.className = "readiness-copy";
+        message.textContent = `全目录的 ${validator.total} 条 episode 全部通过官方校验，上传凭据也已配置；该总数不参与上方实验对比。`;
+      } else if (readiness.data_ready) {
+        message.className = "readiness-copy warning";
+        message.textContent = `全目录数据已就绪：${validator.total} 条全部通过官方校验（不参与上方实验对比）；本机尚未配置 Oopsie Lab ID / Hugging Face token，因此现在执行上传仍会失败。`;
+      } else {
+        message.className = "readiness-copy error";
+        message.textContent = validator.error
+          ? `无法完成官方校验：${validator.error}`
+          : `${validator.failed} 条 episode 未通过官方校验，暂不可提交。`;
+      }
+
+      const issueBody = document.getElementById("oopsie-issues");
+      issueBody.replaceChildren();
+      const issues = readiness.excluded_labels.map(item => ({
+        episode: item.episode_id,
+        label: item.human_label === 1 ? "成功" : "失败",
+        reason: item.reason
+      }));
+      readiness.failed_episodes.forEach(item => issues.push({
+        episode: item.episode || "—",
+        label: "—",
+        reason: item.errors ? JSON.stringify(item.errors) : "官方 validator 未通过"
+      }));
+      document.getElementById("oopsie-issues-wrap").hidden = issues.length === 0;
+      issues.forEach(issue => {
+        const row = document.createElement("tr");
+        [issue.episode, issue.label, issue.reason].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          row.appendChild(cell);
+        });
+        issueBody.appendChild(row);
+      });
+    }
+
+    function render(data) {
+      const { summary, session, points, window: rollingWindow } = data;
+      const experiments = data.experiments || [{
+        name: data.current_experiment_name || "最近一次实验",
+        summary,
+        session,
+        points
+      }];
+      const currentExperiment = experiments[experiments.length - 1];
+      const taskInstructions = data.task_instructions || [];
+      const comparisonMode = experiments.length > 1;
+      const title = comparisonMode
+        ? `${experiments[0].name} vs ${currentExperiment.name}`
+        : `${currentExperiment.name} · Human Success Rate`;
+      document.title = `${title} · ARX`;
+      document.getElementById("page-title").textContent = title;
+      document.getElementById("page-subtitle").textContent = taskInstructions.length === 1
+        ? `任务：${taskInstructions[0]} · 人工标签和成功 episode 时长`
+        : "ARX 人工标签和成功 episode 时长";
+      document.getElementById("comparison-title").textContent = comparisonMode
+        ? "两次完整实验汇总"
+        : "实验汇总";
+      document.getElementById("total").textContent = session.count;
+      document.getElementById("episode-range").textContent = session.count
+        ? `Episode ${currentExperiment.definition?.episode_ids || `${session.first_episode_id}–${session.last_episode_id}`}`
+        : "等待数据";
+      document.getElementById("overall-rate").textContent = formatPercent(summary.success_rate);
+      document.getElementById("overall-note").textContent = `${currentExperiment.name} 全部人工标签`;
+      document.getElementById("counts").textContent = `${summary.success} / ${summary.failure}`;
+      document.getElementById("rolling-rate").textContent = formatPercent(summary.current_rolling_success_rate);
+      document.getElementById("rolling-note").textContent = session.count >= rollingWindow
+        ? `最近 ${rollingWindow} 条标签`
+        : `窗口预热 ${session.count}/${rollingWindow}`;
+      document.getElementById("chart-title").textContent =
+        `Human Success Rate (Rolling Window = ${rollingWindow})`;
+      document.getElementById("status").className = "status";
+      document.getElementById("status").textContent =
+        `自动刷新 · 更新于 ${new Date(data.generated_at).toLocaleTimeString()}`;
+      document.getElementById("episode-length-status").textContent = experiments
+        .map(experiment => {
+          const lengths = experiment.summary.successful_episode_lengths;
+          return lengths.count
+            ? `${experiment.name}: ${lengths.mean_seconds.toFixed(1)} 秒 (${lengths.count} 条)` +
+              (lengths.missing ? `，缺 ${lengths.missing} 条` : "")
+            : `${experiment.name}: 暂无`;
+        })
+        .join(" · ");
+
+      const warnings = document.getElementById("warnings");
+      if (data.warnings.length) {
+        warnings.style.display = "block";
+        warnings.textContent = `跳过 ${data.skipped_files} 个无效文件：\n${data.warnings.join("\n")}`;
+      } else {
+        warnings.style.display = "none";
+        warnings.textContent = "";
+      }
+      renderComparison(experiments, data.comparison, rollingWindow, taskInstructions);
+      drawChart(experiments);
+      drawEpisodeLengthChart(experiments);
+      renderRecent(points);
+      renderOopsie(data.oopsie_readiness);
+    }
+
+    async function refresh() {
+      const status = document.getElementById("status");
+      const rollingWindow = Math.max(1, Math.min(1000, Number(windowInput.value) || 10));
+      windowInput.value = rollingWindow;
+      try {
+        const response = await fetch(`/api/data?window=${encodeURIComponent(rollingWindow)}`, {
+          cache: "no-store"
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        render(payload);
+      } catch (error) {
+        status.className = "status error";
+        status.textContent = `读取失败：${error.message}`;
+      }
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(refresh, refreshMilliseconds);
+    }
+
+    refreshButton.addEventListener("click", refresh);
+    windowInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") refresh();
+    });
+    refresh();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+defaults:
+  - vlac_arx_singlearm_dsrl_openpi
+  - override /models@model: pi05_arx_for_dsrl
+  - _self_
+
+algorithm:
+  vlm_reward:
+    model_path: /path/to/VLAC-Cut
+    task_instruction: >-
+      抓取网球并将其放入纸盒中。
+    task_plan: |-
+      网球位于纸盒外，爪夹未接近网球：0%
+      爪夹向网球移动并接近：15%
+      爪夹位于网球正上方并完成抓取对准：30%
+      爪夹下降、闭合并稳定抓住网球：45%
+      网球被稳定提起并向纸盒移动：60%
+      网球整体位于纸盒开口正上方并完成放置对准：75%
+      网球下降并进入纸盒开口，但仍被爪夹夹持：90%
+      网球落在纸盒外，或进入纸盒后又弹出纸盒：0%
+      爪夹完全打开并撤离，网球落入并稳定留在纸盒内部：100%

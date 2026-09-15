@@ -1,0 +1,67 @@
+env_type: vlac_arx_singlearm
+
+# Number of single-arm robots controlled by this env config.
+# In distributed training, EnvServer shards robot_servers by rank.
+total_num_envs: 2
+max_episode_steps: 512
+
+seed: 0
+group_size: 1
+use_fixed_reset_state_ids: True
+
+request_timeout_ms: 10000
+reset_request_timeout_ms: 300000
+max_retries: 5
+retry_sleep_sec: 0.5
+check_health_on_init: True
+observe_after_reset: True
+
+# Motion execution settings sent to the robot service during env startup.
+# 1.0 disables EMA smoothing; smaller values make target updates smoother.
+robot_runtime_config:
+  smoothing_alpha: 0.2
+  interpolation_steps: 1
+  control_freq: 30
+  chunk_action_mode: delta_chunk
+  video_reward_recording: false
+  video_reward_sample_hz: 2.0
+  video_reward_output_dir: logs/vlm_reward_episodes
+  video_reward_camera: main_image
+  reset_user_confirmation_required: true
+  # Positive values auto-confirm on timeout; 0 waits indefinitely for Enter.
+  reset_user_confirmation_timeout_sec: 60
+  reset_user_confirmation_prompt: null
+
+# Optional VLARLKit-side camera preprocessing after images are received from the
+# robot service. The robot service can keep returning its native camera size.
+image_center_crop_square: False
+image_resize_size: null
+
+# One endpoint per single-arm robot. Each endpoint is a ZMQ REP service running
+# on the robot machine or on a machine connected to that robot.
+# connection_mode:
+#   connect - VLARLKit REQ connects to a robot REP service that binds host:port.
+#   bind    - VLARLKit REQ binds host:port; the robot REP service connects to it.
+robot_servers:
+  - name: arx_singlearm_0
+    host: "127.0.0.1"
+    port: 7000
+    connection_mode: "connect"
+  - name: arx_singlearm_1
+    host: "127.0.0.1"
+    port: 7001
+    connection_mode: "connect"
+
+# Legacy single-robot fallback. Used only when robot_servers is omitted and
+# total_num_envs resolves to 1.
+robot_server_host: "127.0.0.1"
+robot_server_port: 7000
+
+# Keep null unless the ARX service needs the VLARLKit adapter to clip actions.
+action_clip: null
+
+# The ARX service protocol expects one clean 7D primitive action:
+# 6D delta pose plus one absolute gripper target.
+action_dim: 7
+
+reset_options: {}

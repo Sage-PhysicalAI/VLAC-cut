@@ -56,9 +56,16 @@ scripts/
 
 docs/
   evaluate_on_vpb.md
+
+real_robot_rl/
+  README.md
+  client/
+  server/
 ```
 
 ## Installation
+
+The instructions below install standalone model inference and benchmark tools.
 
 Clone the repository and install the required dependencies:
 
@@ -196,7 +203,28 @@ python scripts/evaluate_vpb_predictions.py \
 
 See [`docs/evaluate_on_vpb.md`](docs/evaluate_on_vpb.md) for prediction formats and metric definitions.
 
+## Real-Robot Reinforcement Learning
 
+For ARX single-arm training with DSRL and VLAC-Cut rewards, follow
+[the real-robot installation and launch guide](real_robot_rl/README.md).
+It provides separate client, training and reward environments.
+
+Download the [Tube OpenPI checkpoint](https://drive.google.com/file/d/1iRg5cK4lrqFR99WyuRlZh9WR4bFbSOot/view)
+(Google Drive, 7.23 GB). See the [checkpoint setup instructions](real_robot_rl/server/README.md#models-and-local-configuration)
+for checksum verification, extraction and `CHECKPOINT_PATH` configuration.
+
+Human-labelled success rates use trailing windows of 15 rollouts for Tube and
+10 for Tape and Tennis ball, including warmup. Each curve starts at its first
+full window.
+Each video shows one successful rollout with its saved VLAC-Cut progress prediction.
+
+| Task | Success rate | Rollout and VLAC-Cut prediction |
+| --- | --- | --- |
+| Tube transfer | ![Tube success rate](real_robot_rl/assets/tube/success_rate.png) | [![Tube rollout with VLAC-Cut progress](real_robot_rl/assets/tube/preview.gif)](real_robot_rl/assets/tube/annotated.mp4)<br>[Rollout](real_robot_rl/assets/tube/rollout.mp4) · [Annotated video](real_robot_rl/assets/tube/annotated.mp4) · [Prediction](real_robot_rl/assets/tube/prediction.jsonl) |
+| Tape in box | ![Tape success rate](real_robot_rl/assets/tape/success_rate.png) | [![Tape rollout with VLAC-Cut progress](real_robot_rl/assets/tape/preview.gif)](real_robot_rl/assets/tape/annotated.mp4)<br>[Rollout](real_robot_rl/assets/tape/rollout.mp4) · [Annotated video](real_robot_rl/assets/tape/annotated.mp4) · [Prediction](real_robot_rl/assets/tape/prediction.jsonl) |
+| Tennis ball in box | ![Tennis ball success rate](real_robot_rl/assets/tennis_ball/success_rate.png) | [![Tennis ball rollout with VLAC-Cut progress](real_robot_rl/assets/tennis_ball/preview.gif)](real_robot_rl/assets/tennis_ball/annotated.mp4)<br>[Rollout](real_robot_rl/assets/tennis_ball/rollout.mp4) · [Annotated video](real_robot_rl/assets/tennis_ball/annotated.mp4) · [Prediction](real_robot_rl/assets/tennis_ball/prediction.jsonl) |
+
+Curve data: [Tube](real_robot_rl/assets/tube/success_rate.csv) · [Tape](real_robot_rl/assets/tape/success_rate.csv) · [Tennis ball](real_robot_rl/assets/tennis_ball/success_rate.csv).
 
 ## Citation
 
@@ -219,9 +247,3 @@ Please cite the following paper when using VLAC-Cut, the released model, or the 
 The source code in this repository is released under the [MIT License](LICENSE).
 
 The model weights, benchmark videos, and third-party source data may be subject to additional licenses or terms of use. Please refer to the corresponding Hugging Face repositories for details.
-
-## Real-Robot Reinforcement Learning
-
-ARX single-arm client and VLAC-Cut + DSRL training are available in
-[`real_robot_rl/`](real_robot_rl/README.md). The two projects keep separate
-environments; the existing inference and benchmark entry points are unchanged.

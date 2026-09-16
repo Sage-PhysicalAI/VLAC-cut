@@ -9,7 +9,7 @@ safe operation. The authors provide no warranty for injury or property damage.
    knows how to use it.
 2. Clear the workspace; verify joint limits and collision risks for your mount.
 3. Run software checks **without motion** first:
-   - `python3 vlac_arx_singlearm_robot_service.py --dry-run ...`
+   - `python examples/random_policy_dry_run.py`
    - `bash scripts/run_robot_service.sh --check-cameras` (after local camera config)
 4. Prefer `--reset-user-confirmation-required` so an operator must press Enter
    before each episode starts.

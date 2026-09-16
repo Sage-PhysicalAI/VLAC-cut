@@ -20,7 +20,8 @@ cp config/robot.env.example config/robot.local.env
 
 If an existing compatible environment is available, activate it and install
 this checkout there instead. Do not overwrite an existing local configuration.
-Edit `config/robot.local.env`:
+Edit `config/robot.local.env`. Set `CONDA_ENV=arx_rl` to match the environment
+created above (the copied example defaults to `pyarx`), then configure:
 
 | Variable | Value |
 | --- | --- |

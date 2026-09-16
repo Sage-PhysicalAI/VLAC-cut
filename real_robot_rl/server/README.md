@@ -1,8 +1,8 @@
 # DSRL training server
 
 Use a Linux GPU computer with Python 3.11. Training, OpenPI dependencies and
-VLAC-Cut reward inference have separate environments. The tested deployment used
-one GPU for training and four for VLAC-Cut; available memory must accommodate
+VLAC-Cut reward inference have separate environments. The launch example assigns
+one GPU to training and four to VLAC-Cut; available memory must accommodate
 online/target/rollout models and the reward model. Do not install the repository
 root's unpinned inference requirements into the training environment.
 
@@ -39,24 +39,31 @@ uv pip install --python /path/to/vlac-env/bin/python \
   'numpy==1.26.4' Pillow opencv-python-headless imageio imageio-ffmpeg
 ```
 
-Existing-environment acceptance used training Torch 2.7.1 and OpenPI-side
-Transformers 4.53.2; reward Torch 2.6.0 / Transformers 4.57.6 / ms-swift 3.12.4.
-The migration was tested with these existing environments. Fresh installation
-of the above recipes has not yet been fully verified.
+The training dependencies use Torch 2.7.1 and OpenPI-side Transformers 4.53.2.
+Keep the training and reward dependencies in their separate environments.
 
 ## Models and local configuration
 
 | Setting | Required resource |
 | --- | --- |
 | `VLAC_CUT_MODEL_PATH` | [VLAC-Cut release](https://huggingface.co/InternRobotics/VLAC-Cut), including weights **and** `quick_start/run_example.py` |
-| `TUBE_CHECKPOINT_PATH` | tube OpenPI step-51894 checkpoint: `model.safetensors`, `config.json`, `assets/assets/norm_stats.json` |
+| `CHECKPOINT_PATH` | [Tube OpenPI step-51894 checkpoint](https://drive.google.com/file/d/1iRg5cK4lrqFR99WyuRlZh9WR4bFbSOot/view) (Google Drive, 7.23 GB): `model.safetensors`, `config.json`, `assets/assets/norm_stats.json` |
 | `DINO_MODEL_PATH` | [facebook/dinov2-small](https://huggingface.co/facebook/dinov2-small): weights, config and processor config |
 
-The public download URL and SHA256 for the tested tube checkpoint are **not yet
-provided**. Obtain that checkpoint from the maintainers before proceeding;
-a generic OpenPI checkpoint is not equivalent. A weights-only VLAC-Cut download
-also needs the matching release `quick_start/` code; the loader does not assume
-the root `scripts/run_example.py` is equivalent.
+Download `openpi-arx-tube-51894.zip` and its [SHA-256 checksum file](https://drive.google.com/file/d/1nGIgbbyMTkjvGv5amoGiPpmhChMHqA4R/view)
+from Google Drive into the same directory. Verify and extract them:
+
+```bash
+sha256sum -c openpi-arx-tube-51894.zip.sha256
+unzip openpi-arx-tube-51894.zip -d /path/to/checkpoints
+export CHECKPOINT_PATH=/path/to/checkpoints/openpi-arx-tube-51894
+```
+
+Archive SHA-256: `f7ec1d4fa9691a2b09ea0d76ed0188d725ee3d3020f4cf813ca2d1cfa9ad5b10`.
+Use this matching checkpoint for the Tube task; a generic OpenPI checkpoint is
+not equivalent. A weights-only VLAC-Cut download also needs the matching release
+`quick_start/` code; the loader does not assume the root `scripts/run_example.py`
+is equivalent.
 
 With a Hugging Face CLI installed, the VLAC-Cut download command is:
 
@@ -67,7 +74,7 @@ hf download InternRobotics/VLAC-Cut --local-dir /path/to/VLAC-Cut
 Verify the required `quick_start/` file after downloading; do not start with an
 incomplete release directory.
 
-For DINO, the tested revision is `ed25f3a31f01632728cabb09d1542f84ab7b0056`.
+For DINO, use revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`.
 With a Hugging Face CLI already installed, download the files to your model directory:
 
 ```bash
@@ -87,9 +94,9 @@ test -x "$PYTHON_BIN" && test -x "$VLAC_CUT_PYTHON"
 test -d "$OPENPI_ROOT/src/openpi"
 test -d "$OPENPI_ROOT/.venv/lib/python3.11/site-packages"
 test -f "$VLAC_CUT_MODEL_PATH/quick_start/run_example.py"
-test -f "$TUBE_CHECKPOINT_PATH/model.safetensors"
-test -f "$TUBE_CHECKPOINT_PATH/config.json"
-test -f "$TUBE_CHECKPOINT_PATH/assets/assets/norm_stats.json"
+test -f "$CHECKPOINT_PATH/model.safetensors"
+test -f "$CHECKPOINT_PATH/config.json"
+test -f "$CHECKPOINT_PATH/assets/assets/norm_stats.json"
 test -f "$DINO_MODEL_PATH/model.safetensors"
 test -f "$DINO_MODEL_PATH/config.json"
 test -f "$DINO_MODEL_PATH/preprocessor_config.json"
@@ -102,8 +109,8 @@ terminal; it is gitignored. Continue with [the launch sequence](../README.md#lau
 
 The tube preset is `vlac_arx_singlearm_dsrl_openpi_tube_color_hil_pastmix`.
 Other supplied presets cover tape and tennis-ball tasks; they require their
-matching checkpoint, normalization assets and task instruction. Only tube was
-physically validated for this release preparation.
+matching checkpoint, normalization assets and task instruction. The launch
+instructions in this repository use the tube preset.
 
 Append overrides to `CONFIG_OVERRIDES` before invoking the existing launcher:
 

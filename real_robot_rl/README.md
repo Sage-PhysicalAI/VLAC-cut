@@ -4,6 +4,21 @@ Run the ARX client on the robot computer and DSRL training plus the VLAC-Cut
 reward service on the GPU computer. Each computer uses a checkout of the same
 VLAC-cut revision. Training and reward inference use separate environments.
 
+## Real-world RL results
+
+Human-labelled success rates use trailing windows of 15 rollouts for Tube and
+10 for Tape and Tennis ball, including warmup. Each curve starts at its first
+full window.
+Each video shows one successful rollout with its saved VLAC-Cut progress prediction.
+
+| Task | Success rate | Rollout and VLAC-Cut prediction |
+| --- | --- | --- |
+| Tube transfer | ![Tube success rate](assets/tube/success_rate.png) | [![Tube rollout with VLAC-Cut progress](assets/tube/preview.gif)](assets/tube/annotated.mp4)<br>[Rollout](assets/tube/rollout.mp4) · [Annotated video](assets/tube/annotated.mp4) · [Prediction](assets/tube/prediction.jsonl) |
+| Tape in box | ![Tape success rate](assets/tape/success_rate.png) | [![Tape rollout with VLAC-Cut progress](assets/tape/preview.gif)](assets/tape/annotated.mp4)<br>[Rollout](assets/tape/rollout.mp4) · [Annotated video](assets/tape/annotated.mp4) · [Prediction](assets/tape/prediction.jsonl) |
+| Tennis ball in box | ![Tennis ball success rate](assets/tennis_ball/success_rate.png) | [![Tennis ball rollout with VLAC-Cut progress](assets/tennis_ball/preview.gif)](assets/tennis_ball/annotated.mp4)<br>[Rollout](assets/tennis_ball/rollout.mp4) · [Annotated video](assets/tennis_ball/annotated.mp4) · [Prediction](assets/tennis_ball/prediction.jsonl) |
+
+Curve data: [Tube](assets/tube/success_rate.csv) · [Tape](assets/tape/success_rate.csv) · [Tennis ball](assets/tennis_ball/success_rate.csv).
+
 ## Prepare once
 
 1. Robot computer: follow [client installation](client/docs/INSTALL.md), configure
@@ -13,8 +28,9 @@ VLAC-cut revision. Training and reward inference use separate environments.
 3. Read [robot safety](client/SAFETY.md). Keep the control network isolated and an
    operator at the robot. The commands below start real hardware operation.
 
-**The matching tube OpenPI checkpoint is required. Its public download URL is
-still pending; this is not a self-contained demo without those weights.**
+Download the [Tube checkpoint from Google Drive](https://drive.google.com/file/d/1iRg5cK4lrqFR99WyuRlZh9WR4bFbSOot/view) (7.23 GB),
+then follow the [verification and extraction steps](server/README.md#models-and-local-configuration).
+Set `CHECKPOINT_PATH` to the extracted `openpi-arx-tube-51894` directory.
 
 ## Launch
 
@@ -28,8 +44,8 @@ CUDA_VISIBLE_DEVICES=1,2,3,4 bash examples/run_vlac_cut_reward_server.sh
 curl --noproxy '*' -fsS "http://127.0.0.1:$VLAC_CUT_PORT/health"
 ```
 
-Wait for a healthy response before starting training. Adjust GPU selection for
-your hardware; the tested deployment used GPUs 1–4 for reward inference.
+Wait for a healthy response before starting training. The example assigns GPUs
+1–4 to reward inference and GPU 0 to training; adjust these IDs for your hardware.
 
 ### 2. Robot computer: ARX client
 
@@ -60,7 +76,7 @@ source config.local.env
 export CONFIG_NAME=vlac_arx_singlearm_dsrl_openpi_tube_color_hil_pastmix
 export EXPERIMENT_ROOT="$PWD/outputs/tube_$(date +%Y%m%d_%H%M%S)"
 export REWARD_NAME=vlac_cut RUN_NAME=dsrl_seed0 DATASET_NAME=online_rollouts
-export CONFIG_OVERRIDES="model.model_path=$TUBE_CHECKPOINT_PATH model.openpi.dsrl_dino_model=$DINO_MODEL_PATH algorithm.vlm_reward.model_path=$VLAC_CUT_MODEL_PATH algorithm.vlm_reward.server_url=http://127.0.0.1:$VLAC_CUT_PORT runner.max_epochs=100 runner.save_interval=1 runner.prefetch_rollouts=false algorithm.vlm_reward.render_reward_video=true env.train.robot_runtime_config.reset_user_confirmation_timeout_sec=0"
+export CONFIG_OVERRIDES="model.model_path=$CHECKPOINT_PATH model.openpi.dsrl_dino_model=$DINO_MODEL_PATH algorithm.vlm_reward.model_path=$VLAC_CUT_MODEL_PATH algorithm.vlm_reward.server_url=http://127.0.0.1:$VLAC_CUT_PORT runner.max_epochs=100 runner.save_interval=1 runner.prefetch_rollouts=false algorithm.vlm_reward.render_reward_video=true env.train.robot_runtime_config.reset_user_confirmation_timeout_sec=0"
 CUDA_VISIBLE_DEVICES=0 NPROC=1 ROLLOUT_ENABLED=1 RAW_VIDEO_RECORDING=1 \
   bash examples/run_vlac_arx_singlearm_openpi_dsrl_local.sh
 ```
@@ -81,8 +97,4 @@ video rendering, checkpoint interval and rollout prefetch settings.
 - [Recordings and Oopsie export](client/docs/recording.md)
 - [Service operation](client/docs/operation.md)
 
-Tube real-robot sampling, reward computation, updates and checkpoint saving were
-validated using existing environments. Source migration additionally passed
-108 client tests, cross-host dry-run and an offline update. Fresh installation
-from the documented recipes remains to be verified; model weights, recordings
-and environments are not stored in this repository.
+Model weights must be downloaded separately; see [model preparation](server/README.md#models-and-local-configuration).

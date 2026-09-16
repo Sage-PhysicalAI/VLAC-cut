@@ -5,7 +5,7 @@ Deployment and installation: [../../README.md](../../README.md).
 ## Transport Protocol
 
 - Socket pattern: ZMQ `REQ/REP`
-- Serialization: Python pickle by default, matching the tested VLARLKit
+- Serialization: Python pickle by default, matching the VLARLKit
   real-robot client. Optional bounded MessagePack uses `rpc_codec.py` for the
   NumPy-array representation and requires support on both peers.
 - One request receives exactly one response.

@@ -1,7 +1,7 @@
 [project]
 name = "vlarlkit"
 version = "0.1.0"
-description = "Add your description here"
+description = "DSRL training with VLAC-Cut rewards for ARX real-robot reinforcement learning"
 readme = "README.md"
 requires-python = "==3.11.*"
 dependencies = [

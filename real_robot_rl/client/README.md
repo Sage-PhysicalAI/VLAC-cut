@@ -34,5 +34,4 @@ it does not instantiate the real controller. Keep port 17999 free.
 `vlac_arx_singlearm_robot_service.py` coordinates RPC and episodes;
 `arx_robot_controller.py` handles hardware/dry-run actions and cameras;
 `rollout_recording.py` and `oopsie_rollout.py` handle recordings.
-Tests, dry-run examples and diagnostic tools are included. Keep changes focused
-and run the relevant tests; do not execute hardware motion in CI.
+Tests, dry-run examples and diagnostic tools are included.

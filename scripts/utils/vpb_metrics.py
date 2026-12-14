@@ -212,6 +212,13 @@ def selected_frames_for_row(
     sample_hz: float,
 ) -> SelectedFrames:
     frame_index = dict(row.get("frame_index") or {})
+    if eval_points == "semantic_anchors":
+        # The video starts at frame 0, but the first annotated event may be later.
+        anchors, _ = semantic_anchor_points_for_row(row)
+        if not anchors or any(str(frame) not in frame_index for frame in anchors):
+            raise ValueError("Expected semantic anchors at valid video frames")
+        return SelectedFrames(anchors, [None] * len(anchors), "semantic_anchors", None)
+
     dense_progress = dict(row.get("dense_kinematic_progress") or {})
     frame_ids = sorted(
         int(k)
@@ -225,25 +232,6 @@ def selected_frames_for_row(
 
     if eval_points == "dense":
         return SelectedFrames(frame_ids, [None] * len(frame_ids), "dense", None)
-
-    if eval_points == "semantic_anchors":
-        anchor_frames: list[int] = []
-        seen: set[int] = set()
-        for anchor in row.get("semantic_anchors") or []:
-            if not isinstance(anchor, dict):
-                continue
-            frame = finite_float(anchor.get("frame"))
-            if frame is None:
-                continue
-            idx = int(frame)
-            if idx in seen or idx not in frame_ids:
-                continue
-            seen.add(idx)
-            anchor_frames.append(idx)
-        anchor_frames.sort()
-        if anchor_frames and anchor_frames[0] != 0:
-            raise ValueError("Frame-0 protocol requires selected frames to start at frame 0")
-        return SelectedFrames(anchor_frames, [None] * len(anchor_frames), "semantic_anchors", None)
 
     if eval_points != "time_hz":
         raise ValueError(f"Unsupported eval_points: {eval_points}")
@@ -300,29 +288,24 @@ def build_trajectories(
         seen_gids.add(global_episode_id)
 
         selected = selected_frames_for_row(row, eval_points=eval_points, sample_hz=sample_hz)
-        dense_progress = dict(row.get("dense_kinematic_progress") or {})
-        gt_progress: list[float] = []
-        frames: list[int] = []
-        timestamps: list[float | None] = []
-        for frame, timestamp in zip(selected.frames, selected.timestamps_sec):
-            value = finite_float(dense_progress.get(str(frame)))
-            if value is None:
-                continue
-            frames.append(int(frame))
-            timestamps.append(timestamp)
-            gt_progress.append(float(value))
-        if not frames:
+        anchor_frames, anchor_progress = semantic_anchor_points_for_row(row)
+        if not selected.frames:
             continue
+        if eval_points == "semantic_anchors":
+            # Use the annotated values even if the dense curve overrides frame 0.
+            gt_progress = anchor_progress
+        else:
+            dense_progress = row["dense_kinematic_progress"]
+            gt_progress = [float(dense_progress[str(frame)]) for frame in selected.frames]
 
         meta = dict(row.get("metadata") or {})
-        anchor_frames, anchor_progress = semantic_anchor_points_for_row(row)
         trajectories.append(
             Trajectory(
                 bucket=bucket,
                 global_episode_id=global_episode_id,
-                frames=frames,
+                frames=selected.frames,
                 gt_progress=gt_progress,
-                timestamps_sec=timestamps,
+                timestamps_sec=selected.timestamps_sec,
                 task_instruction=str(meta.get("task_instruction") or ""),
                 task_description=str(meta.get("task_description") or ""),
                 main_view=main_view_for_row(row),

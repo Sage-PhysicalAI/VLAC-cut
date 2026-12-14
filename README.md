@@ -3,7 +3,7 @@
 <div align="center">
 
 [Paper](https://arxiv.org/abs/2607.09776) ·
-[Code](https://github.com/InternRobotics/VLAC-cut) ·
+[Code](https://github.com/Sage-PhysicalAI/VLAC-cut) ·
 [Model](https://huggingface.co/InternRobotics/VLAC-Cut) ·
 [Benchmark](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-Benchmark) ·
 [Full Data](https://huggingface.co/datasets/InternRobotics/VLAC-Cut-FullData)
@@ -70,7 +70,7 @@ The instructions below install standalone model inference and benchmark tools.
 Clone the repository and install the required dependencies:
 
 ```bash
-git clone https://github.com/InternRobotics/VLAC-cut
+git clone https://github.com/Sage-PhysicalAI/VLAC-cut
 cd VLAC-cut
 pip install -r requirements.txt
 ```

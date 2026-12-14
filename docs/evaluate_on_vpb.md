@@ -14,7 +14,7 @@ Official VPB metrics are computed on the released 1 Hz evaluation grid reconstru
 - view scope: the `metadata.main_path` view only;
 - global metrics: `MAE`, `PRC`, and `VOC` for expert buckets;
 - terminal metrics: final progress threshold `90%`;
-- local direction metrics: `AP+`, `AP-`, and `MacroAP_D` on adjacent `semantic_anchors` with `tau=0`;
+- local direction metrics: `AP+`, `AP0`, `AP-`, and `MacroAP3` on adjacent `semantic_anchors` with `tau=0`;
 - coverage: complete predictions are required by default.
 
 VLAC-Cut inference samples model input frames at 2 Hz. This is a model inference setting, not a benchmark-wide requirement. Metrics are still computed on the released 1 Hz evaluation frames.
@@ -137,4 +137,21 @@ Delta_gt   = gt_anchor_progress_end - gt_anchor_progress_start
 Delta_pred = pred_progress_end - pred_progress_start
 ```
 
-`AP+` ranks positive transitions by `Delta_pred`; `AP-` ranks regressive transitions by `-Delta_pred`; `MacroAP_D` is their average.
+### Table 3 metrics
+
+Run the command in step 5 with the four test files. Pool adjacent anchor pairs within each reporting scope before ranking. Use `overall_4bucket`, `seen_merged`, and `unseen_merged` under `local_direction_ap` for the three blocks of Table 3. JSON scores use fractions. Markdown displays percentages.
+
+| Metric | Target | Ranking score | JSON field |
+|---|---|---|---|
+| AP+ | Delta_gt > 0 | Delta_pred | `ap_positive` |
+| AP0 | Delta_gt = 0 | −abs(Delta_pred) | `ap_stagnation` |
+| AP− | Delta_gt < 0 | −Delta_pred | `ap_negative` |
+| MacroAP3 | All three classes | Arithmetic mean of these APs | `macro_ap3` |
+
+All predictions with equal scores enter at the same threshold. AP sums the product of precision and the recall increment at each threshold. An absent class has undefined AP, and the three-class mean is then undefined (JSON `null`). The compatibility field `macro_ap_d` averages only AP+ and AP− using the current tie rule.
+
+The paper's model runs preceded the endpoint corrections. For comparisons, use the same annotation revision and tie rule.
+
+### Supplementary Table 5
+
+Reuse the predictions from step 4. Add `--eval-points semantic_anchors --interpolate-missing` to the evaluation command in step 5. Read MAE, PRC and VOC from `curve`. This mode uses the human scores at the annotated frames, even when the first annotation occurs after frame zero. Predictions between samples are linearly interpolated. Beyond the sampled range the nearest endpoint is used. Use the default 1 Hz run for the terminal metrics in Table 2.

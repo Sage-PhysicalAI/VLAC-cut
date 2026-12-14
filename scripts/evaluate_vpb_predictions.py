@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 from collections import Counter
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -278,6 +279,7 @@ def add_canonical_vlac_response_predictions(
     *,
     gid: str,
     row: dict[str, Any],
+    eval_frames: list[int],
     clip_range: tuple[float, float] | None,
     stats: Counter[str],
 ) -> None:
@@ -292,7 +294,8 @@ def add_canonical_vlac_response_predictions(
             stats["canonical_rows_invalid_frames"] += 1
             return
         valid_frames.append(int(frame))
-    if valid_frames[0] != 0:
+    # In anchor mode a complete list of event predictions can start after zero.
+    if valid_frames[0] != 0 and valid_frames != eval_frames:
         raise ValueError(
             f"Prediction row for {gid} starts at frame {valid_frames[0]}, but evaluation requires frame 0"
         )
@@ -354,6 +357,7 @@ def load_predictions(
             pred_map,
             gid=gid,
             row=row,
+            eval_frames=traj.frames,
             clip_range=clip_range,
             stats=stats,
         )
@@ -484,16 +488,21 @@ def summarize_curve(
 
 
 def average_precision_ranked(items: list[tuple[int, float]]) -> float | None:
-    positive_total = int(sum(label for label, _ in items))
-    if not items or positive_total == 0:
+    """AP as a sum of precision times recall increments at distinct thresholds."""
+    positive_total = sum(label for label, _score in items)
+    if not positive_total:
         return None
-    ranked = sorted(enumerate(items), key=lambda item: (-float(item[1][1]), item[0]))
-    hits = 0
+    # Enter a whole tie group at once. File order otherwise favors early buckets.
+    hits = seen = 0
     precision_sum = 0.0
-    for rank, (_, (label, _score)) in enumerate(ranked, start=1):
-        if int(label) == 1:
-            hits += 1
-            precision_sum += hits / rank
+    ranked = sorted(items, key=lambda pair: pair[1], reverse=True)
+    for _score, group in groupby(ranked, key=lambda pair: pair[1]):
+        new_hits = 0
+        for label, _ in group:
+            seen += 1
+            new_hits += label
+        hits += new_hits
+        precision_sum += new_hits * (hits / seen)
     return precision_sum / positive_total
 
 
@@ -517,6 +526,7 @@ def summarize_local_direction_ap(
     gt_counts: Counter[str] = Counter()
     valid_gt_counts: Counter[str] = Counter()
     positive_items: list[tuple[int, float]] = []
+    stagnation_items: list[tuple[int, float]] = []
     negative_items: list[tuple[int, float]] = []
 
     for traj in trajectories:
@@ -537,11 +547,19 @@ def summarize_local_direction_ap(
             valid += 1
             valid_gt_counts[gt_class] += 1
             pred_delta = float(right) - float(left)
-            positive_items.append((1 if gt_delta > tau_percent else 0, pred_delta))
-            negative_items.append((1 if gt_delta < -tau_percent else 0, -pred_delta))
+            positive_items.append((int(gt_class == "positive"), pred_delta))
+            stagnation_items.append((int(gt_class == "neutral"), -abs(pred_delta)))
+            negative_items.append((int(gt_class == "negative"), -pred_delta))
 
     ap_positive = average_precision_ranked(positive_items)
+    ap_stagnation = average_precision_ranked(stagnation_items)
     ap_negative = average_precision_ranked(negative_items)
+    macro_ap3 = (
+        (ap_positive + ap_stagnation + ap_negative) / 3.0
+        if ap_positive is not None and ap_stagnation is not None and ap_negative is not None
+        else None
+    )
+    # Keep the two-direction diagnostic for readers of the earlier JSON schema.
     macro_ap = (
         0.5 * (ap_positive + ap_negative)
         if ap_positive is not None and ap_negative is not None
@@ -556,6 +574,9 @@ def summarize_local_direction_ap(
         "valid_gt_counts": {key: int(valid_gt_counts.get(key, 0)) for key in ("positive", "neutral", "negative")},
         "ap_positive_support": int(sum(label for label, _ in positive_items)),
         "ap_negative_support": int(sum(label for label, _ in negative_items)),
+        "ap_stagnation_support": int(valid_gt_counts["neutral"]),
+        "ap_stagnation": ap_stagnation,
+        "macro_ap3": macro_ap3,
         "ap_positive": ap_positive,
         "ap_negative": ap_negative,
         "macro_ap_d": macro_ap,
@@ -736,6 +757,7 @@ def build_report(
             "per_bucket": terminal_per_bucket,
         },
         "local_direction_ap": {
+            "tie_policy": "group_by_score",
             "tau_percent": LOCAL_DIRECTION_TAU_PERCENT,
             "overall_4bucket": summarize_local_direction_ap(
                 trajectories,
@@ -936,10 +958,11 @@ def build_markdown(report: dict[str, Any]) -> str:
                 scope,
                 f"{int(item.get('valid', 0))}/{int(item.get('transition_total', 0))}",
                 f"{int(gt_counts.get('positive', 0))}/{int(gt_counts.get('neutral', 0))}/{int(gt_counts.get('negative', 0))}",
-                f"{int(item.get('ap_positive_support', 0))}/{int(item.get('ap_negative_support', 0))}",
+                f"{item['ap_positive_support']}/{item['ap_stagnation_support']}/{item['ap_negative_support']}",
                 format_percent(item.get("ap_positive")),
+                format_percent(item.get("ap_stagnation")),
                 format_percent(item.get("ap_negative")),
-                format_percent(item.get("macro_ap_d")),
+                format_percent(item.get("macro_ap3")),
             ]
         )
     lines.append("## Local Direction AP")
@@ -948,13 +971,15 @@ def build_markdown(report: dict[str, Any]) -> str:
     lines.append(
         f"`tau={tau_text}`. "
         "`AP+ = AP(y=Delta_gt>tau, score=Delta_pred)`, "
+        "`AP0 = AP(y=abs(Delta_gt)<=tau, score=-abs(Delta_pred))`, "
         "`AP- = AP(y=Delta_gt<-tau, score=-Delta_pred)`, "
-        "`MacroAP_D = (AP+ + AP-) / 2`."
+        "`MacroAP3 = (AP+ + AP0 + AP-) / 3`. Equal scores enter together. "
+        "MacroAP3 is undefined when any class has zero support."
     )
     lines.append("")
     lines.append(
         markdown_table(
-            ["scope", "valid/trans", "GT +/0/-", "support +/-", "AP+", "AP-", "MacroAP_D"],
+            ["scope", "valid/trans", "GT +/0/-", "support +/0/-", "AP+", "AP0", "AP-", "MacroAP3"],
             local_direction_rows,
         )
     )
@@ -970,10 +995,8 @@ def build_markdown(report: dict[str, Any]) -> str:
 
 
 def run_self_test() -> None:
-    def row(gid: str, gt_values: list[float], *, success: bool = True) -> dict[str, Any]:
+    def row(gid: str, gt_values: list[float]) -> dict[str, Any]:
         frames = [0, 30, 60]
-        if not success:
-            gt_values = [0.0, 20.0, 50.0]
         return {
             "global_episode_id": gid,
             "metadata": {
@@ -1002,8 +1025,8 @@ def run_self_test() -> None:
         rows_by_bucket = {
             "test_expert_seen": [row("traj_success_a", [0.0, 50.0, 100.0])],
             "test_expert_unseen": [row("traj_success_b", [0.0, 40.0, 100.0])],
-            "test_nonexpert_seen": [row("traj_failure_a", [0.0, 20.0, 50.0], success=False)],
-            "test_nonexpert_unseen": [row("traj_failure_b", [0.0, 10.0, 40.0], success=False)],
+            "test_nonexpert_seen": [row("traj_failure_a", [0.0, 20.0, 20.0])],
+            "test_nonexpert_unseen": [row("traj_failure_b", [0.0, 40.0, 10.0])],
         }
         for bucket, rows in rows_by_bucket.items():
             (root / f"{bucket}.json").write_text(
@@ -1050,14 +1073,54 @@ def run_self_test() -> None:
                 "sample_hz": 1.0,
                 "success_threshold_percent": 90.0,
                 "interpolate_missing": False,
+                "allow_missing": False,
                 "clip_pred": None,
             },
         )
         assert report["benchmark"]["traj_total"] == 4
         assert report["curve"]["overall_4bucket"]["mae"] == 0.0
         assert report["terminal"]["overall_4bucket"]["tsa"] == 1.0
-        assert report["local_direction_ap"]["overall_4bucket"]["ap_positive"] == 1.0
+        local = report["local_direction_ap"]
+        overall = local["overall_4bucket"]
+        assert overall["ap_stagnation_support"] == overall["ap_negative_support"] == 1
+        assert overall["ap_positive_support"] == 6
+        for key in ("ap_positive", "ap_stagnation", "ap_negative", "macro_ap3", "macro_ap_d"):
+            assert overall[key] == 1.0
+        assert local["seen_merged"]["macro_ap3"] is None
+        assert local["unseen_merged"]["macro_ap3"] is None
+        assert local["per_bucket"]["test_expert_seen"]["ap_stagnation"] is None
+        report["validation"] = validate_no_missing(report)
+        assert "MacroAP3" in build_markdown(report)
+        assert average_precision_ranked([(0, 0.0)]) is None
+        assert average_precision_ranked([]) is None
+        tied = [(1, 0.0), (0, 0.0), (0, 0.0)]
+        assert average_precision_ranked(tied) == average_precision_ranked(tied[::-1]) == 1 / 3
+        assert average_precision_ranked([(1, 2.0), (1, 0.0), (0, 0.0)]) == (1 + 2 / 3) / 2
         assert validate_no_missing(report)["no_missing_check"] is True
+
+        anchor_row = row("late_anchor", [0.0, 50.0, 100.0])
+        anchor_row["semantic_anchors"].pop(0)
+        other_row = row("nonzero_annotation", [0.0, 50.0, 100.0])
+        other_row["semantic_anchors"][0]["human_annotated_progress"] = -15.0
+        anchor_root = Path(tmp_dir) / "anchors"
+        anchor_root.mkdir()
+        (anchor_root / "test_expert_seen.json").write_text(
+            json.dumps([anchor_row, other_row]), encoding="utf-8"
+        )
+        late, other = build_trajectories(
+            anchor_root, buckets=["test_expert_seen"], eval_points="semantic_anchors"
+        )
+        assert late.frames == [30, 60] and late.gt_progress == [50.0, 100.0]
+        assert other.gt_progress == [-15.0, 50.0, 100.0]
+        regular = build_trajectories(anchor_root, buckets=["test_expert_seen"])
+        assert regular[1].gt_progress[0] == 0.0
+        anchor_pred = Path(tmp_dir) / "anchor_predictions.jsonl"
+        anchor_pred.write_text(json.dumps({
+            "global_episode_id": "late_anchor", "frames": [30, 60],
+            "response": "Time: 1s, Progress: 50%\nTime: 2s, Progress: 100%",
+        }) + "\n", encoding="utf-8")
+        predictions, _ = load_predictions(anchor_pred, trajectories=[late], clip_range=None)
+        assert predictions["late_anchor"] == {30: 50.0, 60: 100.0}
 
         bad_root = Path(tmp_dir) / "bad_splits"
         bad_root.mkdir()
